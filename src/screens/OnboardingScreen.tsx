@@ -6,7 +6,7 @@ import OnboardingItemComponent from "../components/OboardingItemComponent";
 import PaginatorComponent from "../components/PaginatorComponent";
 import slides, {Slide} from "../models/slides";
 
-const OnboardingScreen: React.FC = () => {
+const OnboardingScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     const [currentIndex, setCurrentIndex] = useState<number>(0);
     const scrollX = useRef(new Animated.Value(0)).current;
     const slidesRef = useRef<FlatList<Slide>>(null);
@@ -24,10 +24,10 @@ const OnboardingScreen: React.FC = () => {
     const scrollTo = async () => {
         if (currentIndex < slides.length - 1) {
             slidesRef.current?.scrollToIndex({ index: currentIndex + 1 });
-            // Naviguer vers la page de login
         } else {
             try {
                 await AsyncStorage.setItem("@viewedOnboarding", "true");
+                navigation.navigate('Login');
             } catch (err) {
                 console.error("Error @setItem: ", err);
             }
@@ -44,6 +44,7 @@ const OnboardingScreen: React.FC = () => {
         try {
             await AsyncStorage.setItem("@viewedOnboarding", "true");
             // Naviguer directement vers la page d'accueil
+            navigation.navigate("Login");
         } catch (err) {
             console.error("Error @setItem: ", err);
         }

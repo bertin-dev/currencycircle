@@ -5,6 +5,7 @@ const Colors = {
     black: '#000000',
     red: 'red',
     green: 'green',
+    blue1: "#3A4579"
 };
 
 export default Colors;

@@ -17,19 +17,7 @@ const slides: Slide[] = [
         title: "You control your Bid or Offer Rate",
         description: "Join the marketplace, connect with ordinary people and swap your currency hassle-free",
         image: require("../../assets/images/slidetwo.png"),
-    },
-    {
-        id: "3",
-        title: "You control your Bid or Offer Rate",
-        description: "Join the marketplace, connect with ordinary people and swap your currency hassle-free",
-        image: require("../../assets/images/slideone.png"),
-    },
-    {
-        id: "4",
-        title: "You control your Bid or Offer Rate",
-        description: "Join the marketplace, connect with ordinary people and swap your currency hassle-free",
-        image: require("../../assets/images/slidetwo.png"),
-    },
+    }
 ];
 
 export default slides;
