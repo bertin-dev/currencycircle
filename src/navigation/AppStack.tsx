@@ -8,7 +8,7 @@ import PersonalInformationScreen from "../screens/PersonalInformationScreen";
 import ForgotPasswordScreen from "../screens/ForgotPasswordScreen";
 import ChangePasswordScreen from "../screens/ChangePasswordScreen";
 import PreviewOtpCheckingScreen from "../screens/PreviewOtpCheckingScreen";
-import YoureVerifiedScreen from "../screens/YoureVerifiedScreen";
+import YourVerifiedScreen from "../screens/YourVerifiedScreen";
 
 export type AppStackParamList = {
     Onboarding: undefined;
@@ -19,7 +19,7 @@ export type AppStackParamList = {
     ForgotPassword: undefined;
     ChangePassword: undefined;
     PreviewOtpChecking: undefined;
-    YoureVerified: undefined;
+    YourVerified: undefined;
 };
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -60,8 +60,8 @@ const AppStack: React.FC = () => {
                 component={PreviewOtpCheckingScreen}
             />
             <Stack.Screen
-                name="YoureVerified"
-                component={YoureVerifiedScreen}
+                name="YourVerified"
+                component={YourVerifiedScreen}
             />
         </Stack.Navigator>
     );
