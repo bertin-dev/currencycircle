@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     errorText: {
-        color: colors.red,
+        color: colors.white,
         fontSize: 10,
         marginTop: 4,
     },

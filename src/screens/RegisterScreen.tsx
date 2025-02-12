@@ -509,7 +509,7 @@ const styles = StyleSheet.create({
         padding: 5,
     },
     errorText: {
-        color: colors.red,
+        color: colors.white,
         fontSize: 10,
         marginTop: 4,
     },

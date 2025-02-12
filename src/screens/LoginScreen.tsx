@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
         alignItems: "flex-start"
     },
     errorText: {
-        color: colors.red,
+        color: colors.white,
         fontSize: 10,
         marginTop: 4,
     },
