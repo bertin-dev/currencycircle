@@ -6,7 +6,8 @@ import {
     StyleSheet,
     ScrollView,
     Alert,
-    ImageBackground, Platform,
+    Image,
+    ImageBackground, Platform, TouchableOpacity,
 } from 'react-native';
 import {Picker} from '@react-native-picker/picker';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
@@ -25,6 +26,7 @@ import {validateCity} from "../utils/validateCity";
 import {validatePostalCode} from "../utils/validatePostalCode";
 import LogoComponent from "../components/LogoComponent";
 import CustomButtonComponent from "../components/CustomButtonComponent";
+import Toast from "react-native-toast-message";
 
 type RootStackParamList = {
     PersonalInformation: { user: User };
@@ -36,32 +38,33 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
     const fontsLoaded = useCustomFonts();
     const route = useRoute<PersonalInformationRouteProp>();
     const {user} = route.params;
-    const [loading, setLoading] = useState(false);
     const [termsAccepted, setTermsAccepted] = useState(false);
     const [profileImage, setProfileImage] = useState<string | null>(null);
-    const {userInfo} = useAuthContext();
     const [errors, setErrors] = useState<FormErrors>({} as FormErrors);
+    const [loading, setLoading] = useState(false);
+    const { register } = useAuthContext();
     const [personalInfoUser, setPersonalInfoUser] = useState<User>({
-        gender: user.gender,
-        fullName: user.fullName,
+        title: user.title,
+        name: user.name,
         email: user.email,
-        username: user.username,
+        userName: user.userName,
         country: user.country,
+        countryCode: user.countryCode,
         phoneNumber: user.phoneNumber,
-        password: '',
-        dateOfBirth: '',
+        password: user.password,
+        dob: user.dob,
         profession: '',
-        address1: '',
-        address2: '',
+        addressLine1: '',
+        addressLine2: '',
         city: '',
-        postalCode: '',
+        code: '',
     });
     type FormErrors = {
         profession?: string | null;
-        address1?: string | null;
-        address2?: string | null;
+        addressLine1?: string | null;
+        addressLine2?: string | null;
         city?: string | null;
-        postalCode?: string | null;
+        code?: string | null;
     };
     const handleCameraIconPress = async () => {
         // Demande des permissions pour la caméra et la galerie
@@ -79,7 +82,6 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
                     {
                         text: t('delete'), onPress: () => {
                             setProfileImage(null);
-                            userInfo.avatar = null
                         }, style: 'destructive'
                     },
                     {text: t('cancel'), style: 'cancel'}
@@ -113,7 +115,6 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
 
         if (!result.canceled && result.assets && result.assets.length > 0) {
             setProfileImage(result.assets[0].uri);
-            userInfo.avatar = result.assets[0].uri;
         }
     };
 
@@ -121,16 +122,16 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
         let errorMessage: string | null;
         switch (field) {
             case 'profession':
-                errorMessage = validateProfession(value);
+                errorMessage = validateProfession(value) != null ? t(validateProfession(value)) : validateProfession(value);
                 break;
-            case 'address1':
-                errorMessage = validateAddress(value);
+            case 'addressLine1':
+                errorMessage = validateAddress(value) != null ? t(validateAddress(value)) : validateAddress(value);
                 break;
             case 'city':
-                errorMessage = validateCity(value);
+                errorMessage = validateCity(value) != null ? t(validateCity(value)) : validateCity(value);
                 break;
-            case 'postalCode':
-                errorMessage = validatePostalCode(value);
+            case 'code':
+                errorMessage = validatePostalCode(value) != null ? t(validatePostalCode(value)) : validatePostalCode(value);
                 break;
             default:
                 break;
@@ -152,35 +153,73 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
     const validateForm = (): boolean => {
         const newErrors: FormErrors = {};
         // Valider chaque champ
-        newErrors.profession = validateProfession(user.profession!);
-        newErrors.address1 = validateAddress(user.address1!);
-        newErrors.city = validateCity(user.city!);
-        newErrors.postalCode = validatePostalCode(user.postalCode!);
+        newErrors.profession = validateProfession(personalInfoUser.profession!);
+        newErrors.addressLine1 = validateAddress(personalInfoUser.addressLine1!);
+        newErrors.city = validateCity(personalInfoUser.city!);
+        newErrors.code = validatePostalCode(personalInfoUser.code!);
 
         // Mettre à jour l'état des erreurs
         setErrors(newErrors);
 
         // Vérifier s'il y a des erreurs
-        const hasErrors = Object.values(newErrors).some((error) => error !== undefined);
+        const hasErrors = Object.values(newErrors).some((error) => error !== null);
         return !hasErrors; // Retourne true si le formulaire est valide, sinon false
     };
 
-    const handleNext = () => {
+    const handleNext = async () => {
         const isFormValid = validateForm();
 
         if (!termsAccepted) {
-            Alert.alert('Error', 'You must accept the Terms & Conditions.');
+            Alert.alert(t('error'), t('you_must_accept_terms_conditions'));
             return;
         }
 
         if (!isFormValid) {
-            const errorMessages = Object.values(errors).filter((error) => error !== undefined);
-            alert(`Please fix the following errors:\n\n${errorMessages.join('\n')}`);
+            const errorMessages = Object.values(errors).filter((error) => error !== null);
+            alert(`${t('please_fix_the_following_errors')}:\n\n${errorMessages.join('\n')}`);
             return;
+        } else {
+            try {
+                personalInfoUser.tcs = true;
+                personalInfoUser.phoneNumber = `+237${personalInfoUser.phoneNumber}`;
+                console.log(personalInfoUser);
+                setLoading(true);
+                const response = await register(personalInfoUser);
+                if (response.success) {
+                    Toast.show({
+                        type: 'success',
+                        text1: t('success'),
+                        text2: response.message,
+                        autoHide: true,
+                        visibilityTime: 4000,
+                        position: 'top',
+                    });
+                    setTimeout(() => {
+                        navigation.navigate('OTPChecking', {user: personalInfoUser});
+                    }, 2000);
+                } else {
+                    Toast.show({
+                        type: 'error',
+                        text1: t('error'),
+                        text2: response.message,
+                        autoHide: true,
+                        visibilityTime: 4000,
+                        position: 'top',
+                    });
+                }
+            } catch (error: any) {
+                Toast.show({
+                    type: 'error',
+                    text1: t('error'),
+                    text2: error.message,
+                    autoHide: true,
+                    visibilityTime: 4000,
+                    position: 'top',
+                });
+            } finally {
+                setLoading(false);
+            }
         }
-        console.log(personalInfoUser);
-
-        navigation.navigate('OTPChecking', {user: personalInfoUser});
     };
 
     if (!fontsLoaded) {
@@ -207,7 +246,7 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
                             </View>
 
                             {/*Profession*/}
-                            <View style={styles.inputContainerWithPicker}>
+                            <View style={[styles.inputContainerRowRight, {marginTop: 0}]}>
                                 <TextInput
                                     placeholder={t('profession')}
                                     value={personalInfoUser.profession}
@@ -217,45 +256,44 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
                                 <View style={styles.iconWrapperPicker}>
                                     <Picker
                                         selectedValue={personalInfoUser.profession}
-                                        //onValueChange={(itemValue) => setProfession(itemValue)}
                                         onValueChange={(value) => handleInputChange('profession', value)}
                                         style={styles.picker}
                                         mode="dropdown">
-                                        <Picker.Item label="Engineer" value="Engineer"/>
+                                        {/*<Picker.Item label="Engineer" value="Engineer"/>
                                         <Picker.Item label="Doctor" value="Doctor"/>
-                                        <Picker.Item label="Teacher" value="Teacher"/>
+                                        <Picker.Item label="Teacher" value="Teacher"/>*/}
                                     </Picker>
                                 </View>
                             </View>
-                            {errors.profession && <Text style={styles.errorText}>{errors.profession}</Text>}
+                            {errors.profession && <Text style={styles.errorText}>{t(errors.profession)}</Text>}
 
                             {/*Address 1*/}
                             <View style={styles.inputContainerRowRight}>
                                 <TextInput
                                     placeholder={t('address1')}
-                                    value={personalInfoUser.address1}
-                                    onChangeText={(value) => handleInputChange('address1', value)}
+                                    value={personalInfoUser.addressLine1}
+                                    onChangeText={(value) => handleInputChange('addressLine1', value)}
                                     style={styles.inputRow}
                                 />
                                 <View style={styles.iconWrapperRight}>
                                     <MaterialCommunityIcons name="home" size={20} color={colors.white}/>
                                 </View>
                             </View>
-                            {errors.address1 && <Text style={styles.errorText}>{errors.address1}</Text>}
+                            {errors.addressLine1 && <Text style={styles.errorText}>{t(errors.addressLine1)}</Text>}
 
                             {/*Address 2*/}
                             <View style={styles.inputContainerRowRight}>
                                 <TextInput
                                     placeholder={t('address2')}
-                                    value={personalInfoUser.address2}
-                                    onChangeText={(value) => handleInputChange('address2', value)}
+                                    value={personalInfoUser.addressLine2}
+                                    onChangeText={(value) => handleInputChange('addressLine2', value)}
                                     style={styles.inputRow}
                                 />
                                 <View style={styles.iconWrapperRight}>
                                     <MaterialCommunityIcons name="home" size={20} color={colors.white}/>
                                 </View>
                             </View>
-                            {errors.address2 && <Text style={styles.errorText}>{errors.address2}</Text>}
+                            {errors.addressLine2 && <Text style={styles.errorText}>{t(errors.addressLine2)}</Text>}
 
                             {/*City*/}
                             <View style={styles.inputContainerRowRight}>
@@ -266,32 +304,39 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
                                     style={styles.inputRow}
                                 />
                                 <View style={styles.iconWrapperRight}>
-                                    <MaterialCommunityIcons name="city" size={20} color="#fff"/>
+                                    <MaterialCommunityIcons name="city" size={20} color={colors.white}/>
                                 </View>
                             </View>
-                            {errors.city && <Text style={styles.errorText}>{errors.city}</Text>}
+                            {errors.city && <Text style={styles.errorText}>{t(errors.city)}</Text>}
 
                             {/*Postal code*/}
                             <View style={styles.inputContainerRowRight}>
                                 <TextInput
                                     placeholder={t('postal_code')}
-                                    value={personalInfoUser.postalCode}
-                                    onChangeText={(value) => handleInputChange('postalCode', value)}
+                                    value={personalInfoUser.code}
+                                    onChangeText={(value) => handleInputChange('code', value)}
                                     style={styles.inputRow}
                                 />
                                 <View style={styles.iconWrapperRight}>
                                     <MaterialCommunityIcons name="map-marker" size={20} color={colors.white}/>
                                 </View>
                             </View>
-                            {errors.postalCode && <Text style={styles.errorText}>{errors.postalCode}</Text>}
+                            {errors.code && <Text style={styles.errorText}>{t(errors.code)}</Text>}
 
                             <Text style={styles.uploadText}>
                                 {t('upload_national_id_or_passport')}
                             </Text>
-                            <View style={styles.uploadContainer}>
-                                <MaterialCommunityIcons name="image-plus" size={50} color={colors.white}/>
-                                <Text style={styles.uploadHint}>{t('accept_format')}</Text>
-                            </View>
+                            <TouchableOpacity style={styles.uploadContainer} onPress={handleCameraIconPress}>
+                                {profileImage ? (
+                                    <Image source={{ uri: profileImage! }} style={styles.uploadedImage} />
+                                ) : (
+                                    <>
+                                        <MaterialCommunityIcons name="image-plus" size={50} color={colors.white} />
+                                        <Text style={styles.uploadHint}>{t('accept_format')}</Text>
+                                    </>
+                                )}
+                            </TouchableOpacity>
+
 
                             <View style={styles.termsContainer}>
                                 <Checkbox
@@ -360,7 +405,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         backgroundColor: colors.white,
         borderRadius: 8,
-        marginBottom: 15,
+        marginTop: 15,
         borderWidth: 1,
         borderColor: '#ccc',
     },
@@ -461,6 +506,11 @@ const styles = StyleSheet.create({
         color: colors.red,
         fontSize: 10,
         marginTop: 4,
+    },
+    uploadedImage: {
+        width: '100%',
+        height: '100%',
+        borderRadius: 10,
     },
 });
 

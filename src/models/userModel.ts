@@ -1,34 +1,37 @@
 /**
  * Represents a user's information in the system.
  * @interface User
- * @property {string} [fullName] - The user's full name.
+ * @property {string} [name] - The user's full name.
  * @property {string} [email] - The user's email address.
- * @property {string} [username] - The user's username.
+ * @property {string} [userName] - The user's username.
  * @property {string} [country] - The user's country.
+ * @property {string} [countryCode] - The user's countryCode.
  * @property {string} [phoneNumber] - The user's phone number.
  * @property {string} [password] - The user's password.
- * @property {string} [dateOfBirth] - The user's date of birth in ISO format.
+ * @property {string} [dob] - The user's date of birth in ISO format.
  * @property {string} [profession] - The user's occupation.
- * @property {string} [address1] - The user's address 1.
- * @property {string} [address2] - The user's address 2.
+ * @property {string} [addressLine1] - The user's addressLine 1.
+ * @property {string} [addressLine2] - The user's addressLine 2.
  * @property {string} [city] - The user's city.
- * @property {string} [postalCode] - The user's postal code.
+ * @property {string} [code] - The user's postal code.
+ * @property {string} [tcs] - The user's tcs.
  * @property {string} [token] - The user's authentication token.
  * @property {any} [avatar] - The user's profile picture.
  */
+import {Country} from "react-native-country-picker-modal";
 
 export interface User {
     /**
      * The user's Gender.
      * @type {string | undefined}
      */
-    gender?: string;
+    title?: string;
 
     /**
      * The user's full name.
      * @type {string | undefined}
      */
-    fullName?: string;
+    name?: string;
 
     /**
      * The user's email address.
@@ -40,13 +43,19 @@ export interface User {
      * The user's username.
      * @type {string | undefined}
      */
-    username?: string;
+    userName?: string;
 
     /**
      * The user's country.
      * @type {string | undefined}
      */
     country?: string;
+
+    /**
+     * The user's country.
+     * @type {string | undefined}
+     */
+    countryCode?: string;
 
     /**
      * The user's phone number.
@@ -70,7 +79,7 @@ export interface User {
      * The user's date of birth in ISO 8601 format (e.g., "YYYY-MM-DD").
      * @type {string | undefined}
      */
-    dateOfBirth?: string;
+    dob?: string;
 
     /**
      * The user's profession.
@@ -79,16 +88,16 @@ export interface User {
     profession?: string;
 
     /**
-     * The user's address 1.
+     * The user's addressLine 1.
      * @type {string | undefined}
      */
-    address1?: string;
+    addressLine1?: string;
 
     /**
-     * The user's address 2.
+     * The user's addressLine 2.
      * @type {string | undefined}
      */
-    address2?: string;
+    addressLine2?: string;
 
     /**
      * The user's city.
@@ -100,13 +109,25 @@ export interface User {
      * The user's postal code.
      * @type {string | undefined}
      */
-    postalCode?: string;
+    code?: string;
+
+    /**
+     * The user's postal code.
+     * @type {string | undefined}
+     */
+    tcs?: boolean;
 
     /**
      * Authentication token associated with the user's session.
      * @type {string | undefined}
      */
-    token?: string;
+    accessToken?: string;
+
+    /**
+     * Authentication refresh token associated with the user's session.
+     * @type {string | undefined}
+     */
+    refreshToken?: string;
 
     /**
      * The user's profile picture or avatar.

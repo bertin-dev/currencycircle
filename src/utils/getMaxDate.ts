@@ -9,5 +9,5 @@
  */
 export const getMaxDate = () => {
     const today = new Date();
-    return new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+    return new Date(today.getFullYear() - 10, today.getMonth(), today.getDate());
 };

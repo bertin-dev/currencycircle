@@ -19,23 +19,27 @@ import {User} from "../models/userModel";
 import {validateEmail} from "../utils/validateEmail";
 import HeaderWithBackButtonComponent from "../components/HeaderWithBackButtonComponent";
 import CustomButtonComponent from "../components/CustomButtonComponent";
+import {useAuthContext} from "../store/AuthContext";
+import Toast from "react-native-toast-message";
 
 const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({navigation}) => {
     const {t} = useTranslation();
     const fontsLoaded = useCustomFonts();
+    const [errors, setErrors] = useState<FormErrors>({} as FormErrors);
+    const [loading, setLoading] = useState(false);
+    const { forgotPassword } = useAuthContext();
     const [user, setUser] = useState<User>({
         email: '',
     });
     type FormErrors = {
         email?: string | null;
     };
-    const [errors, setErrors] = useState<FormErrors>({} as FormErrors);
 
     const handleInputChange = (field: keyof FormErrors, value: string) => {
         let errorMessage: string | null;
         switch (field) {
             case 'email':
-                errorMessage = validateEmail(value);
+                errorMessage = validateEmail(value) != null ? t(validateEmail(value)) : validateEmail(value);
                 break;
             default:
                 break;
@@ -58,19 +62,55 @@ const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({navigation}) => {
         const newErrors: FormErrors = {};
         newErrors.email = validateEmail(user.email!);
         setErrors(newErrors);
-        const hasErrors = Object.values(newErrors).some((error) => error !== undefined);
+        const hasErrors = Object.values(newErrors).some((error) => error !== null);
         return !hasErrors;
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         const isFormValid = validateForm();
         if (!isFormValid) {
-            const errorMessages = Object.values(errors).filter((error) => error !== undefined);
-            alert(`Please fix the following errors:\n\n${errorMessages.join('\n')}`);
+            const errorMessages = Object.values(errors).filter((error) => error !== null);
+            alert(`${t('please_fix_the_following_errors')}:\n\n${errorMessages.join('\n')}`);
             return;
+        } else {
+            try {
+                console.log(user);
+                setErrors({} as FormErrors);
+                setLoading(true);
+                const response = await forgotPassword(user);
+                if (response.success) {
+                    Toast.show({
+                        type: 'success',
+                        text1: t('success'),
+                        text2: response.message,
+                        autoHide: true,
+                        visibilityTime: 4000,
+                        position: 'top',
+                    });
+                    setTimeout(() => {
+                        navigation.navigate('ChangePassword');
+                    }, 2000);
+                } else {
+                    Toast.show({
+                        type: 'error',
+                        text1: t('error'),
+                        text2: response.message,
+                        autoHide: true,
+                        visibilityTime: 4000,
+                        position: 'top',
+                    });
+                }
+            } catch (error: any) {
+                setLoading(false);
+                Toast.show({
+                    type: 'error_with_icon',
+                    text1: t('error'),
+                    text2: error.message,
+                });
+            } finally {
+                setLoading(false);
+            }
         }
-        console.log(user);
-        navigation.navigate('ChangePassword');
     };
 
     if (!fontsLoaded) {
@@ -92,9 +132,9 @@ const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                             subtitle={t('verify_your_email')}
                         />
                         <View style={styles.formContainer}>
-                            <View style={styles.inputContainerRowRight}>
+                            <View style={[styles.inputContainerRowRight, {marginTop: 0}]}>
                                 <TextInput
-                                    placeholder="Email Address"
+                                    placeholder={t('email_address')}
                                     value={user.email}
                                     onChangeText={(value) => handleInputChange('email', value)}
                                     style={styles.inputRow}
@@ -103,9 +143,11 @@ const ForgotPasswordScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                     <MaterialCommunityIcons name="email" size={20} color={colors.white}/>
                                 </View>
                             </View>
-                            {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+                            {errors.email && <Text style={styles.errorText}>{t(errors.email)}</Text>}
                             {/*submit button*/}
                             <CustomButtonComponent title={t('send')}
+                                                   disabled={loading}
+                                                   isLoading={loading}
                                                    onPress={() => handleSubmit()}/>
                         </View>
                     </ImageBackground>
@@ -119,7 +161,7 @@ const styles = StyleSheet.create({
     formContainer: {
         flex: 1,
         justifyContent: 'center',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         width: '100%',
         paddingHorizontal: width * 0.05, // Adaptatif
         paddingVertical: height * 0.02,  // Adaptatif
@@ -133,9 +175,9 @@ const styles = StyleSheet.create({
     inputContainerRowRight: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#fff',
+        backgroundColor: colors.white,
         borderRadius: 8,
-        marginBottom: 15,
+        marginTop: 15,
         borderWidth: 1,
         borderColor: '#ccc',
     },
@@ -143,7 +185,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: height * 0.06, // Hauteur adaptative des champs
         paddingHorizontal: 10,
-        backgroundColor: '#fff',
+        backgroundColor: colors.white,
         borderTopLeftRadius: 8,
         borderBottomLeftRadius: 8,
     },

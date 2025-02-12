@@ -1,5 +1,5 @@
 export const validateCity = (name: string): string | null => {
-    if (!name) return "City is required.";
-    if (name.length < 2) return "City must be at least 2 characters long.";
+    if (!name) return "city_required";
+    if (name.length < 2) return "city_must_least_2_characters_long";
     return null;
 };

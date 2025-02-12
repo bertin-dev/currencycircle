@@ -1,5 +1,5 @@
 import React, {useState, useEffect, useRef} from 'react';
-import {View, Text, TextInput, StyleSheet, Alert, ImageBackground, TouchableOpacity} from 'react-native';
+import {View, Text, TextInput, StyleSheet, ImageBackground, TouchableOpacity} from 'react-native';
 import CustomTextComponent from "../components/CustomTextComponent";
 import {useTranslation} from "react-i18next";
 import {useCustomFonts} from "../hooks/useCustomFonts";
@@ -8,10 +8,8 @@ import {RouteProp, useRoute} from "@react-navigation/native";
 import {formatTime} from "../utils/formatTime";
 import {showErrorAlert} from "../components/ShowErrorAlertComponent";
 import Toast from "react-native-toast-message";
-import {Ionicons} from "@expo/vector-icons";
 import {User} from "../models/userModel";
 import {useAuthContext} from "../store/AuthContext";
-import {height} from "../utils/dimensions";
 import HeaderWithBackButtonComponent from "../components/HeaderWithBackButtonComponent";
 
 type RootStackEmail = {
@@ -28,7 +26,6 @@ const OTPCheckingScreen = ({navigation}: { navigation: any }) => {
     const route = useRoute<OTPCheckingRouteProp>();
     const {user} = route.params;
     const {otpVerify, resendOtp} = useAuthContext();
-    const [loading, setLoading] = useState(false);
     if (!fontsLoaded) {
         return null;
     }
@@ -50,15 +47,15 @@ const OTPCheckingScreen = ({navigation}: { navigation: any }) => {
                         text: t('resend_otp'),
                         onPress: async () => {
                             const response = await resendOtp(user.email!);
-                            if (response.status) {
+                            if (response.success) {
                                 console.log(t('otp_resend_successfully'), response.message);
                                 Toast.show({
                                     type: 'success_with_icon',
-                                    text1: 'Success',
+                                    text1: t('success'),
                                     text2: response.message,
                                 });
                             } else {
-                                console.log(t('error_reseding_otp'), response.message);
+                                console.log(t('error_resending_otp'), response.message);
                                 Toast.show({
                                     type: 'error_with_icon',
                                     text1: t('error'),
@@ -71,6 +68,13 @@ const OTPCheckingScreen = ({navigation}: { navigation: any }) => {
             })
         }
     }, [timer]);
+
+    // Déclencher handleSubmit automatiquement lorsque l'OTP est complet
+    useEffect(() => {
+        if (otp.every((digit) => digit !== '')) {
+            handleSubmit();
+        }
+    }, [otp]);
 
     // Handle OTP input changes
     const handleOtpChange = (index: number, value: string) => {
@@ -99,54 +103,54 @@ const OTPCheckingScreen = ({navigation}: { navigation: any }) => {
     const handleSubmit = async () => {
         const otpCode = otp.join('');
         if (isOtpComplete) {
-            Alert.alert('OTP Vérifié', `Votre OTP est : ${otpCode}`);
-            setLoading(true);
-            otpVerify(user.email!, otpCode);
-            setLoading(false);
+            try {
+                const response = await otpVerify(user.email!, otpCode);
+                if (response.success) {
+                    Toast.show({
+                        type: 'success',
+                        text1: t('success'),
+                        text2: response.message,
+                        autoHide: true,
+                        visibilityTime: 4000,
+                        position: 'top',
+                    });
+                    setTimeout(() => {
+                        navigation.navigate('PreviewOtpChecking');
+                    }, 2000);
+                } else {
+                    Toast.show({
+                        type: 'error',
+                        text1: t('error'),
+                        text2: response.message,
+                        autoHide: true,
+                        visibilityTime: 4000,
+                        position: 'top',
+                    });
+                }
+            } catch (error: any) {
+                Toast.show({
+                    type: 'error',
+                    text1: t('error'),
+                    text2: error.response?.data?.message || error.message || 'Une erreur s\'est produite lors de la verification du code Otp',
+                    autoHide: true,
+                    visibilityTime: 4000,
+                    position: 'top',
+                });
+            }
         } else {
-            Alert.alert('Erreur', t('please_enter_valid_otp'));
             Toast.show({
-                type: 'error_with_icon',
+                type: 'error',
                 text1: t('error'),
                 text2: t('please_enter_valid_otp'),
+                autoHide: true,
+                visibilityTime: 4000,
+                position: 'top',
             });
         }
     };
 
-    const showOtpExpiredAlert = () => {
-        Alert.alert(
-            t('time_elapsed'),
-            t('otp_code_expired'),
-            [
-                {
-                    text: t('cancel'),
-                    onPress: () => console.log(t('cancel')),
-                    style: 'cancel',
-                },
-                {
-                    text: t('cancel'),
-                    onPress: async () => {
-                        const response = await resendOtp(user.email!);
-                        if (response.status) {
-                            console.log(t('resend_otp'), response.message);
-                            Toast.show({
-                                type: 'error_with_icon',
-                                text1: t('error'),
-                                text2: response.message,
-                            });
-                        } else {
-                            console.log(t('error_reseding_otp'), response.message);
-                            Toast.show({
-                                type: 'success_with_icon',
-                                text1: t('success'),
-                                text2: response.message,
-                            });
-                        }
-                    },
-                },
-            ],
-            {cancelable: true}
-        );
+    const removeLastThreeDigits = (number: string): string => {
+        return number.substring(0, number.length - 3); // Retirer les trois derniers chiffres
     };
 
     return (
@@ -164,7 +168,7 @@ const OTPCheckingScreen = ({navigation}: { navigation: any }) => {
                     <View style={styles.frame154}>
                         <CustomTextComponent style={styles.enterCode}>{t('enterOtpCode')}</CustomTextComponent>
                         <CustomTextComponent
-                            style={styles.enterCodeDesc}>{t('enterOtpCodeDesc1')} {user.phoneNumber} {'***'} {t('enterOtpCodeDesc2')}
+                            style={styles.enterCodeDesc}>{t('enterOtpCodeDesc1')} {''} {user.countryCode!} {removeLastThreeDigits(user.phoneNumber!)} {'***'} {t('enterOtpCodeDesc2')}
                             <Text style={{color: colors.primary}}>{formatTime(timer)}</Text>
                         </CustomTextComponent>
                     </View>

@@ -7,8 +7,7 @@ import {
     StyleSheet,
     ScrollView,
     ImageBackground,
-    Image,
-    Platform, Dimensions, LogBox
+    Platform, LogBox, Alert
 } from 'react-native';
 import {Picker} from '@react-native-picker/picker';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
@@ -18,7 +17,7 @@ import {CountryCode, Country} from 'react-native-country-picker-modal';
 import {User} from "../models/userModel";
 import {useCustomFonts} from "../hooks/useCustomFonts";
 import {useTranslation} from "react-i18next";
-import {isOver18} from "../utils/validateIsOver18";
+import {isOver10} from "../utils/validateIsOver10";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import {getMaxDate} from "../utils/getMaxDate";
 import {validateEmail} from "../utils/validateEmail";
@@ -32,30 +31,33 @@ import SocialButtonComponent from "../components/SocialButtonComponent";
 import LogoComponent from "../components/LogoComponent";
 import DividerWithTextComponent from "../components/DividerWithTextComponent";
 import TextFooterComponent from "../components/TextFooterComponent";
+import {useAuthContext} from "../store/AuthContext";
+import Toast from "react-native-toast-message";
 
 const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
     const {t} = useTranslation();
     const fontsLoaded = useCustomFonts();
-    //const [gender, setGender] = useState('Mr');
+    const { googleAuth, facebookAuth } = useAuthContext();
     const [user, setUser] = useState<User>({
-        gender: '',
-        fullName: '',
+        title: 'Mr',
+        name: '',
         email: '',
-        username: '',
+        userName: '',
         country: '',
+        countryCode: '',
         phoneNumber: '',
         password: '',
-        dateOfBirth: ''
+        dob: ''
     });
     type FormErrors = {
-        gender?: string | null;
-        fullName?: string | null;
+        title?: string | null;
+        name?: string | null;
         email?: string | null;
-        username?: string | null;
+        userName?: string | null;
         country?: string | null;
         phoneNumber?: string | null;
         password?: string | null;
-        dateOfBirth?: string | null;
+        dob?: string | null;
     };
     const [errors, setErrors] = useState<FormErrors>({} as FormErrors);
 
@@ -69,32 +71,32 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
     const handleDateChange = (event: any, selectedDate: Date | undefined) => {
         const currentDate = selectedDate || new Date();
         setShowPicker(false);
-        const dateOfBirth = currentDate.toISOString().split('T')[0];
-        if (isOver18(dateOfBirth)) {
-            setUser({...user, dateOfBirth});
+        const dob = currentDate.toISOString().split('T')[0];
+        if (isOver10(dob)) {
+            setUser({...user, dob});
             setErrors((prevErrors) => ({...prevErrors, dateOfBirth: undefined}));
         } else {
-            setErrors((prevErrors) => ({...prevErrors, dateOfBirth: t('atLeast18')}));
+            setErrors((prevErrors) => ({...prevErrors, dateOfBirth: t('atLeast10')}));
         }
     };
 
     const handleInputChange = (field: keyof FormErrors, value: string) => {
         let errorMessage: string | null;
         switch (field) {
-            case 'fullName':
-                errorMessage = validateFullName(value);
+            case 'name':
+                errorMessage = validateFullName(value) != null ? t(validateFullName(value)) : validateFullName(value);
                 break;
             case 'email':
-                errorMessage = validateEmail(value);
+                errorMessage = validateEmail(value) != null ? t(validateEmail(value)) : validateEmail(value);
                 break;
-            case 'username':
-                errorMessage = validateUsername(value);
+            case 'userName':
+                errorMessage = validateUsername(value) != null ? t(validateUsername(value)) : validateUsername(value);
                 break;
             case 'phoneNumber':
-                errorMessage = validatePhoneNumber(value);
+                errorMessage = validatePhoneNumber(value) != null ? t(validatePhoneNumber(value)) : validatePhoneNumber(value);
                 break;
             case 'password':
-                errorMessage = validatePassword(value);
+                errorMessage = validatePassword(value) != null ? t(validatePassword(value)) : validatePassword(value);
                 break;
             default:
                 break;
@@ -115,32 +117,77 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
 
     const validateForm = (): boolean => {
         const newErrors: FormErrors = {};
-
         // Valider chaque champ
-        newErrors.fullName = validateFullName(user.fullName!);
+        newErrors.name = validateFullName(user.name!);
         newErrors.email = validateEmail(user.email!);
-        newErrors.username = validateUsername(user.username!);
+        newErrors.userName = validateUsername(user.userName!);
         newErrors.phoneNumber = validatePhoneNumber(user.phoneNumber!);
         newErrors.password = validatePassword(user.password!);
-        //newErrors.dateOfBirth = handleDateChange(user.dateOfBirth!);
-
         // Mettre à jour l'état des erreurs
         setErrors(newErrors);
-
         // Vérifier s'il y a des erreurs
-        const hasErrors = Object.values(newErrors).some((error) => error !== undefined);
+        const hasErrors = Object.values(newErrors).some((error) => error !== null);
         return !hasErrors; // Retourne true si le formulaire est valide, sinon false
     };
 
     const handleSubmit = () => {
         const isFormValid = validateForm(); // Valider le formulaire
         if (!isFormValid) {
-            const errorMessages = Object.values(errors).filter((error) => error !== undefined);
-            alert(`Please fix the following errors:\n\n${errorMessages.join('\n')}`);
+            const errorMessages = Object.values(errors).filter((error) => error !== null);
+            alert(`${t('please_fix_the_following_errors')}:\n\n${errorMessages.join('\n')}`);
             return;
         }
+        if(!user.dob) {
+            alert(`${t('please_fix_the_following_errors')}:\n\n${t('birthDateRequired')}`);
+            return;
+        }
+        if(!isOver10(user.dob!)) {
+            alert(`${t('please_fix_the_following_errors')}:\n\n${t('atLeast10')}`);
+            return;
+        }
+
+        user.countryCode = countryCode;
+        if(typeof country?.name === 'string') {
+            user.country =  country.name;
+        }
+
+        if(!user.country) {
+            alert(`${t('please_fix_the_following_errors')}:\n\n${t('countryRequired')}`);
+            return;
+        }
+
         console.log(user);
         navigation.navigate("PersonalInformation", {user});
+    };
+
+    const handleGoogleSubmit = async () => {
+        try {
+            googleAuth();
+        } catch (error: any) {
+            Toast.show({
+                type: 'error',
+                text1: t('error'),
+                text2: error.message,
+                autoHide: true,
+                visibilityTime: 4000,
+                position: 'top',
+            });
+        }
+    };
+
+    const handleFacebookSubmit = async () => {
+        try {
+            facebookAuth();
+        } catch (error: any) {
+            Toast.show({
+                type: 'error',
+                text1: t('error'),
+                text2: error.message,
+                autoHide: true,
+                visibilityTime: 4000,
+                position: 'top',
+            });
+        }
     };
 
     if (!fontsLoaded) {
@@ -164,13 +211,13 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                             <View style={[styles.inputContainerRowRight, {marginTop: 0}]}>
                                 <TextInput
                                     placeholder={t('fullName')}
-                                    value={user.fullName}
-                                    onChangeText={(value) => handleInputChange('fullName', value)}
+                                    value={user.name}
+                                    onChangeText={(value) => handleInputChange('name', value)}
                                     style={styles.inputRow}/>
                                 <View style={styles.iconWrapperPicker}>
                                     <Picker
-                                        selectedValue={user.fullName}
-                                        onValueChange={(itemValue) => handleInputChange('gender', itemValue)}
+                                        selectedValue={user.title}
+                                        onValueChange={(itemValue) => handleInputChange('title', itemValue)}
                                         style={styles.picker}>
                                         <Picker.Item label="Mr" value="Mr"/>
                                         <Picker.Item label="Mrs" value="Mrs"/>
@@ -178,7 +225,7 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                     </Picker>
                                 </View>
                             </View>
-                            {errors.fullName && <Text style={styles.errorText}>{errors.fullName}</Text>}
+                            {errors.name && <Text style={styles.errorText}>{t(errors.name)}</Text>}
 
                             {/*email*/}
                             <View style={styles.inputContainerRowRight}>
@@ -192,21 +239,21 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                     <MaterialCommunityIcons name="email" size={20} color={colors.white}/>
                                 </View>
                             </View>
-                            {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+                            {errors.email && <Text style={styles.errorText}>{t(errors.email)}</Text>}
 
                             {/*userName*/}
                             <View style={styles.inputContainerRowRight}>
                                 <TextInput
                                     placeholder={t('username')}
-                                    value={user.username}
-                                    onChangeText={(value) => handleInputChange('username', value)}
+                                    value={user.userName}
+                                    onChangeText={(value) => handleInputChange('userName', value)}
                                     style={styles.inputRow}
                                 />
                                 <View style={styles.iconWrapperRight}>
                                     <MaterialCommunityIcons name="account" size={20} color={colors.white}/>
                                 </View>
                             </View>
-                            {errors.username && <Text style={styles.errorText}>{errors.username}</Text>}
+                            {errors.userName && <Text style={styles.errorText}>{t(errors.userName)}</Text>}
 
                             {/*country*/}
                             <TouchableOpacity style={styles.inputContainerRowLeft} onPress={() => setVisible(true)}>
@@ -250,10 +297,12 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                     style={styles.input}
                                     placeholder="71234567890"
                                     placeholderTextColor="#ccc"
+                                    value={user.phoneNumber}
+                                    onChangeText={(value) => handleInputChange('phoneNumber', value)}
                                     keyboardType="phone-pad"
                                 />
                             </View>
-                            {errors.phoneNumber && <Text style={styles.errorText}>{errors.phoneNumber}</Text>}
+                            {errors.phoneNumber && <Text style={styles.errorText}>{t(errors.phoneNumber)}</Text>}
 
                             {/*password*/}
                             <View style={styles.inputContainerRowRight}>
@@ -268,14 +317,14 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                     <MaterialCommunityIcons name="lock" size={20} color={colors.white}/>
                                 </View>
                             </View>
-                            {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
+                            {errors.password && <Text style={styles.errorText}>{t(errors.password)}</Text>}
 
                             {/*date of birth*/}
                             <View style={[styles.inputContainerRowRight, {marginBottom: 15}]}>
                                 <TextInput
                                     style={styles.inputRow}
                                     placeholder="DD-MM-YYYY"
-                                    value={user.dateOfBirth}
+                                    value={user.dob}
                                     onFocus={() => setShowPicker(true)}
                                 />
                                 <View style={styles.iconWrapperRight}>
@@ -283,7 +332,7 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                 </View>
                                 {showPicker && (
                                     <DateTimePicker
-                                        value={user.dateOfBirth ? new Date(user.dateOfBirth) : new Date()}
+                                        value={user.dob ? new Date(user.dob) : new Date()}
                                         mode="date"
                                         display="default"
                                         onChange={handleDateChange}
@@ -291,7 +340,7 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                     />
                                 )}
                             </View>
-                            {errors.dateOfBirth && <Text style={styles.errorText}>{errors.dateOfBirth}</Text>}
+                            {errors.dob && <Text style={styles.errorText}>{t(errors.dob)}</Text>}
 
                             {/*submit button*/}
                             <CustomButtonComponent title={t('create_an_account')}
@@ -305,13 +354,13 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                 <SocialButtonComponent
                                     icon={require("../../assets/images/icon-facebook.png")}
                                     text={t("facebook")}
-                                    onPress={() => console.log("Facebook")}
+                                    onPress={() => handleFacebookSubmit()}
                                     styleWidth={{width: 18}}
                                 />
                                 <SocialButtonComponent
                                     icon={require("../../assets/images/icon-google.png")}
                                     text={t("google")}
-                                    onPress={() => console.log("Google")}
+                                    onPress={() => handleGoogleSubmit()}
                                 />
                             </View>
 

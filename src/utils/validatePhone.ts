@@ -11,8 +11,8 @@
 
 export const validatePhoneNumber = (phoneNumber: string): string | null => {
     const phoneRegex = /^[0-9]+$/;
-    if (!phoneNumber) return "Phone number is required.";
-    if (!phoneRegex.test(phoneNumber)) return "Invalid phone number format.";
-    if (phoneNumber.length < 10 || phoneNumber.length > 15) return "Phone number must be between 10 and 15 digits.";
+    if (!phoneNumber) return "phone_number_required";
+    if (!phoneRegex.test(phoneNumber)) return "invalid_phone_number_format";
+    if (phoneNumber.length < 9 || phoneNumber.length > 15) return "phone_number_must_be_between_9_and_15_digits";
     return null;
 };

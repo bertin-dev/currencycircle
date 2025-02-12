@@ -27,8 +27,8 @@ const OnboardingItemComponent: React.FC<OnboardingItemProps> = ({ item }) => {
             />
 
             <View style={{ flex: 0.4,  justifyContent: 'flex-end' }}>
-                <Text style={styles.title}>{item.title}</Text>
-                <Text style={styles.description}>{item.description}</Text>
+                <Text style={styles.title}>{t(item.title)}</Text>
+                <Text style={styles.description}>{t(item.description)}</Text>
             </View>
         </View>
     );

@@ -8,9 +8,7 @@ import {
     TouchableOpacity,
     View,
     Platform,
-    KeyboardAvoidingView,
-    TouchableWithoutFeedback,
-    Keyboard
+    KeyboardAvoidingView
 } from "react-native";
 import {MaterialCommunityIcons} from "@expo/vector-icons";
 import colors from "../styles/colors";
@@ -25,10 +23,15 @@ import LogoComponent from "../components/LogoComponent";
 import CustomButtonComponent from "../components/CustomButtonComponent";
 import DividerWithTextComponent from "../components/DividerWithTextComponent";
 import TextFooterComponent from "../components/TextFooterComponent";
+import Toast from "react-native-toast-message";
+import {useAuthContext} from "../store/AuthContext";
 
 const LoginScreen: React.FC<{ navigation: any }> = ({navigation}) => {
     const {t} = useTranslation();
     const fontsLoaded = useCustomFonts();
+    const [errors, setErrors] = useState<FormErrors>({} as FormErrors);
+    const [loading, setLoading] = useState(false);
+    const { login, googleAuth, facebookAuth } = useAuthContext();
     const [user, setUser] = useState<User>({
         email: '',
         password: '',
@@ -37,7 +40,6 @@ const LoginScreen: React.FC<{ navigation: any }> = ({navigation}) => {
         email?: string | null;
         password?: string | null;
     };
-    const [errors, setErrors] = useState<FormErrors>({} as FormErrors);
 
     const handleInputChange = (field: keyof FormErrors, value: string) => {
         let errorMessage: string | null;
@@ -51,7 +53,6 @@ const LoginScreen: React.FC<{ navigation: any }> = ({navigation}) => {
             default:
                 break;
         }
-
         // Mettre à jour les erreurs
         setErrors((prevErrors) => ({
             ...prevErrors,
@@ -67,21 +68,91 @@ const LoginScreen: React.FC<{ navigation: any }> = ({navigation}) => {
 
     const validateForm = (): boolean => {
         const newErrors: FormErrors = {};
-        newErrors.email = validateEmail(user.email!);
-        newErrors.password = validatePassword(user.password!);
+        newErrors.email = validateEmail(user.email!) != null ? t(validateEmail(user.email!)) : null;
+        newErrors.password = validatePassword(user.password!) != null ? t(validatePassword(user.password!)) : null;
         setErrors(newErrors);
-        const hasErrors = Object.values(newErrors).some((error) => error !== undefined);
+        const hasErrors = Object.values(newErrors).some((error) => error !== null);
         return !hasErrors;
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         const isFormValid = validateForm();
         if (!isFormValid) {
-            const errorMessages = Object.values(errors).filter((error) => error !== undefined);
-            alert(`Please fix the following errors:\n\n${errorMessages.join('\n')}`);
+            const errorMessages = Object.values(errors).filter((error) => error !== null);
+            alert(`${t('please_fix_the_following_errors')}:\n\n${errorMessages.join('\n')}`);
             return;
+        } else {
+            try {
+                console.log(user);
+                setErrors({} as FormErrors);
+                setLoading(true);
+                const response = await login(user);
+                if (response.success) {
+                    Toast.show({
+                        type: 'success',
+                        text1: t('success'),
+                        text2: response.message,
+                        autoHide: true,
+                        visibilityTime: 4000,
+                        position: 'top',
+                    });
+                    /*setTimeout(() => {
+                        navigation.navigate('HomePage');
+                    }, 2000);*/
+                } else {
+                    Toast.show({
+                        type: 'error',
+                        text1: t('error'),
+                        text2: response.message,
+                        autoHide: true,
+                        visibilityTime: 4000,
+                        position: 'top',
+                    });
+                }
+            } catch (error: any) {
+                setLoading(false);
+                Toast.show({
+                    type: 'error',
+                    text1: t('error'),
+                    text2: error.message,
+                    autoHide: true,
+                    visibilityTime: 4000,
+                    position: 'top',
+                });
+            } finally {
+                setLoading(false);
+            }
         }
-        console.log(user);
+    };
+
+    const handleGoogleSubmit = async () => {
+        try {
+            googleAuth();
+        } catch (error: any) {
+            Toast.show({
+                type: 'error',
+                text1: t('error'),
+                text2: error.message,
+                autoHide: true,
+                visibilityTime: 4000,
+                position: 'top',
+            });
+        }
+    };
+
+    const handleFacebookSubmit = async () => {
+        try {
+            facebookAuth();
+        } catch (error: any) {
+            Toast.show({
+                type: 'error',
+                text1: t('error'),
+                text2: error.message,
+                autoHide: true,
+                visibilityTime: 4000,
+                position: 'top',
+            });
+        }
     };
 
     if (!fontsLoaded) {
@@ -89,91 +160,90 @@ const LoginScreen: React.FC<{ navigation: any }> = ({navigation}) => {
     }
 
     return (
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <KeyboardAvoidingView
-                behavior={Platform.OS === "ios" ? "padding" : "height"}
-                style={{flex: 1}}>
-                <ImageBackground source={require("../../assets/images/bg.png")} style={styles.background}>
-                    <ImageBackground source={require("../../assets/images/bg-signin-forgot-newpassword.png")}
-                                     style={styles.background}>
-                        <ScrollView contentContainerStyle={styles.container}>
-                            <View style={styles.innerContainer}>
-                                {/* Partie supérieure (Logo) */}
-                                <LogoComponent/>
+        <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            style={{flex: 1}}>
+            <ImageBackground source={require("../../assets/images/bg.png")} style={styles.background}>
+                <ImageBackground source={require("../../assets/images/bg-signin-forgot-newpassword.png")}
+                                 style={styles.background}>
+                    <ScrollView contentContainerStyle={styles.container}>
+                        <View style={styles.innerContainer}>
+                            {/* Partie supérieure (Logo) */}
+                            <LogoComponent/>
 
-                                {/* Partie inférieure (Formulaire + Boutons) */}
-                                <View style={styles.formContainer}>
-                                    <Text style={styles.title}>{t('hey_welcome_back')}</Text>
-                                    <Text style={styles.subtitle}>{t('login_to_your_account')}</Text>
+                            {/* Partie inférieure (Formulaire + Boutons) */}
+                            <View style={styles.formContainer}>
+                                <Text style={styles.title}>{t('hey_welcome_back')}</Text>
+                                <Text style={styles.subtitle}>{t('login_to_your_account')}</Text>
 
-                                    <View style={styles.inputContainerRowRight}>
-                                        <TextInput
-                                            placeholder={t('email_address')}
-                                            value={user.email}
-                                            onChangeText={(value) => handleInputChange('email', value)}
-                                            style={styles.inputRow}
-                                        />
-                                        <View style={styles.iconWrapperRight}>
-                                            <MaterialCommunityIcons name="email" size={20} color={colors.white}/>
-                                        </View>
+                                <View style={[styles.inputContainerRowRight, {marginTop: 0}]}>
+                                    <TextInput
+                                        placeholder={t('email_address')}
+                                        value={user.email}
+                                        onChangeText={(value) => handleInputChange('email', value)}
+                                        style={styles.inputRow}
+                                    />
+                                    <View style={styles.iconWrapperRight}>
+                                        <MaterialCommunityIcons name="email" size={20} color={colors.white}/>
                                     </View>
-                                    {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+                                </View>
+                                {errors.email && <Text style={styles.errorText}>{t(errors.email)}</Text>}
 
-                                    <View style={styles.inputContainerRowRight}>
-                                        <TextInput
-                                            placeholder="Password"
-                                            value={user.password}
-                                            onChangeText={(value) => handleInputChange('password', value)}
-                                            secureTextEntry
-                                            style={styles.inputRow}
-                                        />
-                                        <View style={styles.iconWrapperRight}>
-                                            <MaterialCommunityIcons name="lock" size={20} color="#fff"/>
-                                        </View>
+                                <View style={styles.inputContainerRowRight}>
+                                    <TextInput
+                                        placeholder={t('password')}
+                                        value={user.password}
+                                        onChangeText={(value) => handleInputChange('password', value)}
+                                        secureTextEntry
+                                        style={styles.inputRow}
+                                    />
+                                    <View style={styles.iconWrapperRight}>
+                                        <MaterialCommunityIcons name="lock" size={20} color={colors.white}/>
                                     </View>
-                                    {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
+                                </View>
+                                {errors.password && <Text style={styles.errorText}>{t(errors.password)}</Text>}
 
-                                    <View style={styles.forgotPasswordContainer}>
-                                        <TouchableOpacity onPress={() => navigation.navigate("ForgotPassword")}>
-                                            <Text style={styles.forgotPassword}>{t('forgot_password')}</Text>
-                                        </TouchableOpacity>
-                                    </View>
-
-                                    {/*submit button*/}
-                                    <CustomButtonComponent title={t('login')}
-                                                           onPress={() => handleSubmit()}/>
-
-                                    {/*divider*/}
-                                    <DividerWithTextComponent title={t('or_register_using')}/>
-
-                                    {/*social media*/}
-                                    <View style={styles.socialButtonsContainer}>
-                                        <SocialButtonComponent
-                                            icon={require("../../assets/images/icon-facebook.png")}
-                                            text={t("facebook")}
-                                            onPress={() => console.log("Facebook")}
-                                            styleWidth={{width: 18}}
-                                        />
-                                        <SocialButtonComponent
-                                            icon={require("../../assets/images/icon-google.png")}
-                                            text={t("google")}
-                                            onPress={() => console.log("Google")}
-                                        />
-                                    </View>
-
-
-                                    <TextFooterComponent title={t('register_a_new_account')}
-                                                         titleWithLink={t('signUp')}
-                                                         onPressButton={() => navigation.navigate("Register")}/>
-
+                                <View style={styles.forgotPasswordContainer}>
+                                    <TouchableOpacity onPress={() => navigation.navigate("ForgotPassword")}>
+                                        <Text style={styles.forgotPassword}>{t('forgot_password')}</Text>
+                                    </TouchableOpacity>
                                 </View>
 
+                                {/*submit button*/}
+                                <CustomButtonComponent title={t('login')}
+                                                       disabled={loading}
+                                                       isLoading={loading}
+                                                       onPress={() => handleSubmit()}/>
+
+                                {/*divider*/}
+                                <DividerWithTextComponent title={t('or_register_using')}/>
+
+                                {/*social media*/}
+                                <View style={styles.socialButtonsContainer}>
+                                    <SocialButtonComponent
+                                        icon={require("../../assets/images/icon-facebook.png")}
+                                        text={t("facebook")}
+                                        onPress={() => handleFacebookSubmit()}
+                                        styleWidth={{width: 18}}
+                                    />
+                                    <SocialButtonComponent
+                                        icon={require("../../assets/images/icon-google.png")}
+                                        text={t("google")}
+                                        onPress={() => handleGoogleSubmit()}
+                                    />
+                                </View>
+
+
+                                <TextFooterComponent title={t('register_a_new_account')}
+                                                     titleWithLink={t('signUp')}
+                                                     onPressButton={() => navigation.navigate("Register")}/>
                             </View>
-                        </ScrollView>
-                    </ImageBackground>
+
+                        </View>
+                    </ScrollView>
                 </ImageBackground>
-            </KeyboardAvoidingView>
-        </TouchableWithoutFeedback>
+            </ImageBackground>
+        </KeyboardAvoidingView>
     );
 };
 
@@ -192,9 +262,7 @@ const styles = StyleSheet.create({
         width: '100%',
     },
     formContainer: {
-        flex: 1, // 50% de l'écran
-        justifyContent: 'center',
-        alignItems: 'center',
+        flex: 1,
         width: '100%',
         paddingBottom: Platform.OS === "ios" ? height * 0.05 : height * 0.02, // Gestion des différences entre iOS & Android
     },
@@ -223,7 +291,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         backgroundColor: colors.white,
         borderRadius: 8,
-        marginBottom: 15,
+        marginTop: 15,
         borderWidth: 1,
         borderColor: '#ccc',
     },

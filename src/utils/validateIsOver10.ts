@@ -8,7 +8,7 @@
  * isOver18("2005-05-15"); // false
  * isOver18("2000-01-01"); // true
  */
-export const isOver18 = (date: string) => {
+export const isOver10 = (date: string) => {
     const birthDate = new Date(date);
     const today = new Date();
     const age = today.getFullYear() - birthDate.getFullYear();
@@ -16,5 +16,5 @@ export const isOver18 = (date: string) => {
     if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < birthDate.getDate())) {
         return age - 1;
     }
-    return age >= 18;
+    return age >= 10;
 };

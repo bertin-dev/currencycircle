@@ -8,14 +8,14 @@ export interface Slide {
 const slides: Slide[] = [
     {
         id: "1",
-        title: "You control your Bid or Offer Rate",
-        description: "Join the marketplace, connect with ordinary people and swap your currency hassle-free",
+        title: "you_control_your_bid_or_offer_rate",
+        description: "Join_marketplace_connect_with_ordinary",
         image: require("../../assets/images/slideone.png"),
     },
     {
         id: "2",
-        title: "You control your Bid or Offer Rate",
-        description: "Join the marketplace, connect with ordinary people and swap your currency hassle-free",
+        title: "you_control_your_bid_or_offer_rate",
+        description: "Join_marketplace_connect_with_ordinary",
         image: require("../../assets/images/slidetwo.png"),
     }
 ];
