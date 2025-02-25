@@ -5,6 +5,7 @@ import { BASE_URL } from "../config";
 import {User} from "../models/userModel";
 import {ApiResponse} from "../models/apiResponse";
 import * as WebBrowser from 'expo-web-browser';
+import * as Linking from "expo-linking";
 
 
 interface AuthContextType {
@@ -257,7 +258,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
      */
     const resendOtp = async (email: string): Promise<ApiResponse<User>> => {
         try {
-            //setIsLoading(true);
+            setIsLoading(true);
             const response = await axios
                 .post<ApiResponse<User>>(`${BASE_URL}/resendOTP`, {
                     'email': email
@@ -285,7 +286,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 message: error.response?.data?.message || error.message || 'Une erreur s\'est produite lors du renvoi de l\' otp.'
             };
         } finally {
-            //setIsLoading(false);
+            setIsLoading(false);
         }
     };
     /**
@@ -482,25 +483,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
     };
 
-    const googleAuth = async () => {
-        setIsLoading(true);
-        const header = {
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        };
-        await WebBrowser.openBrowserAsync(`${BASE_URL}/auth/google`);
-        /*axios.get(`${BASE_URL}/auth/google`, header)
-            .then((res) => {
-                const userData = res.data;
-                console.log(userData);
-            })
-            .catch((e) => {
-                console.log(`Google auth error ${e.message}`);
-            });*/
-        setIsLoading(false);
-    };
-
     const facebookAuth = async () => {
         setIsLoading(true);
         const header = {
@@ -520,6 +502,43 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setIsLoading(false);
     };
 
+    const googleAuth = async () => {
+        setIsLoading(true);
+        //await WebBrowser.openBrowserAsync(`${BASE_URL}/auth/google`);
+        const result = await WebBrowser.openAuthSessionAsync(
+            `${BASE_URL}/auth/google`,
+            Linking.createURL("redirect")
+        );
+
+        if (result.type === "success" && result.url) {
+            handleRedirect(result.url);
+        }
+        setIsLoading(false);
+    };
+
+    const handleRedirect = async (url: string) => {
+        const queryParams = new URLSearchParams(url.split("?")[1]);
+        const token = queryParams.get("token");
+
+        if (token) {
+            fetchUserInfo(token);
+        }
+    };
+    const fetchUserInfo = async (token: string) => {
+        try {
+            const response = await fetch(`${BASE_URL}/auth/me`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await response.json();
+
+            setUserInfo(data as User);
+            setUserToken(data.accessToken);
+            AsyncStorage.setItem("userInfo", JSON.stringify(data));
+            AsyncStorage.setItem("userToken", data.accessToken);
+        } catch (error) {
+            console.error("Erreur de récupération des infos utilisateur", error);
+        }
+    };
     return (
         <AuthContext.Provider value={{ login, logout, isLoading, userToken, userInfo, register, otpVerify, resendOtp,
             changePassword, forgotPassword, updateDocuments, googleAuth, facebookAuth
