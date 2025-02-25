@@ -54,7 +54,7 @@
   "forgot_password": "Mot de passe oublié ?",
   "login": "Connexion",
   "signUp": "Inscrivez-vous",
-  "register_a_new_account": "Enregistrer un nouveau compte ?",
+  "register_a_new_account": "Enregistrer nouveau compte?",
   "forgot_password2": "Mot de passe oublié",
   "verify_your_email": "Vérifiez votre e-mail",
   "send": "envoyer",
@@ -97,5 +97,9 @@
   "required_permissions": "Autorisations requises",
   "grant_permission": "Accorder les autorisations d'accès à l'appareil photo et à la galerie.",
   "birthDateRequired": "La date de naissance est obligatoire",
-  "countryRequired": "Le Pays est obligatoire"
+  "countryRequired": "Le Pays est obligatoire",
+  "create_offer": "Créer une offre",
+  "i_have": "J'ai",
+  "i_want": "Je veux",
+  "my_trades": "Mes transactions"
 }

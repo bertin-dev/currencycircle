@@ -98,9 +98,9 @@
   "grant_permission": "Grant permissions to access the camera and gallery.",
   "birthDateRequired": "Birthdate is required",
   "countryRequired": "Country is required",
-
   "create_offer": "Create Offer",
   "i_have": "I have",
   "i_want": "I want",
-  "my_trades": "My Trades"
+  "my_trades": "My Trades",
+  "yes": "yes"
 }
