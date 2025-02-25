@@ -18,7 +18,6 @@
  * @property {string} [token] - The user's authentication token.
  * @property {any} [avatar] - The user's profile picture.
  */
-import {Country} from "react-native-country-picker-modal";
 
 export interface User {
     /**

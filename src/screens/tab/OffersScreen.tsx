@@ -1,188 +1,626 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, FlatList } from 'react-native';
+import React, {useEffect, useRef, useState} from 'react';
+import {View, Text, StyleSheet, Image, TouchableOpacity, FlatList, Animated, ScrollView} from 'react-native';
 import colors from "../../styles/colors";
 import {responsiveSize} from "../../utils/responsiveSize";
 import HeaderWithMenuButtonComponent from "../../components/HeaderWithMenuButtonComponent";
 import {useTranslation} from "react-i18next";
 import {useCustomFonts} from "../../hooks/useCustomFonts";
+import { Feather, MaterialIcons } from "@expo/vector-icons";
+import StarRating from "react-native-star-rating-widget";
+import BottomSheet from '@gorhom/bottom-sheet';
+import TradeBottomSheetComponent from "../../components/TradeBottomSheetComponent";
+import {Pressable} from "react-native-gesture-handler";
 
 
-const offersData = [
-    { id: '1', date: '06/04/2023', from: 'USD 1200', to: 'XAF 792,000', rate: '1 USD = 660 XAF', matches: 3 },
-    { id: '2', date: '02/04/2023', from: 'USD 1,000', to: 'XAF 649,000', rate: '1 USD = 649 XAF', matches: 0 },
-    { id: '3', date: '06/04/2023', from: 'GBP 500', to: 'XAF 365,000', rate: '1 GBP = 730 XAF', matches: 7 },
-];
+interface Trade {
+    id: string;
+    date: string;
+    from: string;
+    fromCurrency: string;
+    to: string;
+    toCurrency: string;
+    rate: string;
+    matches: number;
+    user: string;
+    location: string;
+    completedTrades: number;
+}
 
 const OffersScreen = () => {
-    const [selectedTab, setSelectedTab] = useState('My Offers');
     const {t} = useTranslation();
     const fontsLoaded = useCustomFonts();
+    const [selectedTab, setSelectedTab] = useState('1');
+    const offersData = [
+        { id: '1', date: '06/04/2023', from: '1200', fromCurrency: 'USD', to: '792,000', toCurrency: 'XAF', rate: '1 USD = 660 XAF', matches: 3 },
+        { id: '2', date: '02/04/2023', from: '1,000', fromCurrency: 'USD', to: '649,000', toCurrency: 'XAF', rate: '1 USD = 649 XAF', matches: 0 },
+        { id: '3', date: '06/04/2023', from: '500', fromCurrency: 'GBP', to: '365,000', toCurrency: 'XAF', rate: '1 GBP = 730 XAF', matches: 7 },
+    ];
+    const matchedTradesData: Trade[] = [
+        { id: '1', date: '06/04/2023', from: '1200', fromCurrency: 'USD', to: '792,000', toCurrency: 'XAF', rate: '1 USD = 660 XAF', matches: 3, user: "Tiksfon", location: "London, UK", completedTrades: 3 },
+        { id: '2', date: '02/04/2023', from: '1,000', fromCurrency: 'USD', to: '649,000', toCurrency: 'XAF', rate: '1 USD = 649 XAF', matches: 0, user: "Matthew", location: "New York, USA", completedTrades: 6 },
+    ];
+    const inDiscussionData = [
+        { id: '1', date: '06/04/2023', from: '1200', fromCurrency: 'USD', to: '792,000', toCurrency: 'XAF', rate: '1 USD = 660 XAF', matches: 3 },
+    ];
+    const [expanded, setExpanded] = useState(false);
+    const [rating] = useState(5);
+    const animation = useRef(new Animated.Value(0)).current; // Valeur animée
+
+    const tabData = [
+        { id: '1', title: 'My Offers' },
+        { id: '2', title: 'Matched Trades' },
+        { id: '3', title: 'In Discussion' },
+    ];
+
+    // Animation de déploiement / repliage
+    const toggleExpand = () => {
+        Animated.timing(animation, {
+            toValue: expanded ? 0 : 1,
+            duration: 300, // Durée en ms
+            useNativeDriver: false,
+        }).start();
+        setExpanded(!expanded);
+    };
+
+    // Interpolation pour l'animation de hauteur
+    const heightAnimation = animation.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, 110], // Ajuste la hauteur selon ton besoin
+    });
+
+    const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+    const sheetRef = useRef<BottomSheet>(null);
+    const [confirmedTrades, setConfirmedTrades] = useState<{ [key: string]: boolean }>({});
+
+    const openBottomSheet = (trade: any) => {
+        setSelectedTrade(trade);
+        console.log("Ouverture du BottomSheet...");
+        sheetRef.current?.expand(); // Ouvre le BottomSheet
+    };
+
+    const handleConfirmTrade = () => {
+        if (selectedTrade) {
+            setConfirmedTrades((prev) => ({ ...prev, [selectedTrade.id]: true }));
+            sheetRef.current?.close();
+        }
+    };
+
+    const handleDeclineTrade = (tradeId: string) => {
+        setConfirmedTrades((prev) => ({ ...prev, [tradeId]: false }));
+    };
+
+    const TradeOfferItem = ({ offer }: { offer: any }) => {
+        return (
+            <View style={styles.cardOffer}>
+                <View style={styles.headerOffer}>
+                    <Text style={styles.date}>{offer.date}</Text>
+                    <Text style={styles.rate}>{offer.rate}</Text>
+                    <Text style={styles.matchesLabel}>Matches</Text>
+                </View>
+
+                <View style={styles.bodyOffer}>
+                    <View style={styles.itemCenter}>
+                        <Text style={styles.currency}>{offer.fromCurrency}</Text>
+                        <Text style={styles.currencyValue}>{offer.from}</Text>
+                    </View>
+                    <Image source={require('../../../assets/images/icon-transfer.png')} style={styles.arrow}/>
+                    <View style={styles.itemCenter}>
+                        <Text style={styles.currency}>{offer.toCurrency}</Text>
+                        <Text style={styles.currencyValue}>{offer.to}</Text>
+                    </View>
+                    <View style={[styles.matchesCircle, offer.matches === 0 && styles.matchesZero]}>
+                        <Text style={styles.matchesText}>{offer.matches}</Text>
+                    </View>
+                </View>
+            </View>
+        );
+    };
+
+    useEffect(() => {
+        console.log("Selected Trade:", selectedTrade);
+    }, [selectedTrade]);
+    const MatchedTradesItem = ({ matchedTrades } : {matchedTrades: any}) => {
+        return (
+            <Pressable onPress={() => openBottomSheet(matchedTrades)}
+                              disabled={confirmedTrades[matchedTrades.id]}
+                              style={[styles.cardOffer, confirmedTrades[matchedTrades.id] ? styles.confirmedTrade : null]}>
+                <View style={[confirmedTrades[matchedTrades.id] ? {paddingHorizontal: 15,} : null]}>
+                    <View style={styles.headerOffer}>
+                        <Text style={styles.date}>{matchedTrades.date}</Text>
+                        <Text style={styles.rate}>{matchedTrades.rate}</Text>
+                        <Text></Text>
+                    </View>
+
+                    <View style={styles.bodyOffer}>
+                        <View style={styles.itemCenter}>
+                            <Text style={styles.currency}>{matchedTrades.fromCurrency}</Text>
+                            <Text style={styles.currencyValue}>{matchedTrades.from}</Text>
+                        </View>
+                        <Image source={require('../../../assets/images/icon-transfer.png')} style={styles.arrow}/>
+                        <View style={styles.itemCenter}>
+                            <Text style={styles.currency}>{matchedTrades.toCurrency}</Text>
+                            <Text style={styles.currencyValue}>{matchedTrades.to}</Text>
+                        </View>
+                        <View style={styles.itemCenter}>
+                            <Image
+                                source={{ uri: "https://randomuser.me/api/portraits/women/5.jpg" }}
+                                style={styles.avatar}
+                            />
+                            <Text style={styles.profileName}>Ateking12</Text>
+                        </View>
+                    </View>
+                    <View style={styles.contentItems}>
+                        <View style={[styles.rowItem, styles.paddingBottomInit ]}>
+                            <MaterialIcons name="location-on" size={14} color={colors.primary} />
+                            <Text style={[styles.location, styles.fontsizeTen]}> London, United Kingdom</Text>
+                        </View>
+                        <StarRating
+                            rating={rating}
+                            starSize={12}
+                            color={colors.yellowRating}
+                            onChange={() => {}}
+                            starStyle={{ marginHorizontal: 1 }}/>
+                    </View>
+                    <View style={styles.contentItems}>
+                        <View style={[styles.rowItem, styles.paddingBottomInit ]}>
+                            <MaterialIcons name="lock" size={14} color={colors.primary} />
+                            <Text style={[styles.location, styles.fontsizeTen]}> 15 Completed trades</Text>
+                        </View>
+                        <View style={[styles.rowItem, styles.paddingBottomInit ]}>
+                            <Image source={require('../../../assets/images/bxs_time.png')} style={[styles.icon, {width: 12, height: 12}]}/>
+                            <Text style={[styles.location, styles.fontsizeTen]}> 24 hrs average completion time</Text>
+                        </View>
+                    </View>
+                </View>
+                {confirmedTrades[matchedTrades.id] && (
+                    <View style={styles.actionButtons}>
+                        <TouchableOpacity style={[styles.acceptButtonOrDecline, {borderBottomLeftRadius: 12,}]}><Text style={styles.txtAcceptOrDecline}>✓ Accept</Text></TouchableOpacity>
+                        <TouchableOpacity style={[styles.acceptButtonOrDecline, styles.declineBgColor]} onPress={() => handleDeclineTrade(matchedTrades.id)}><Text style={[styles.txtAcceptOrDecline, styles.txtColorDecline]}>✗ Decline</Text></TouchableOpacity>
+                    </View>
+                )}
+            </Pressable>
+        );
+    };
+    const InDiscussionItem = ({ discussion } : {discussion: any}) => {
+        return (
+            <View style={styles.cardOffer}>
+                <View style={styles.headerOffer}>
+                    <Text style={styles.date}>{discussion.date}</Text>
+                    <Text style={styles.rate}>{discussion.rate}</Text>
+                    <MaterialIcons name="email" size={24} color={colors.primary} />
+                </View>
+
+
+                <View style={styles.bodyOffer}>
+                    <View style={[styles.itemCenter, {flexDirection: 'row'}]}>
+                        <View style={{paddingRight: 10}}>
+                            <Image
+                                source={{ uri: "https://randomuser.me/api/portraits/women/2.jpg" }}
+                                style={styles.avatar}/>
+                            <Text style={styles.profileName}>Ateking12</Text>
+                        </View>
+                        <View>
+                            <StarRating
+                                rating={rating}
+                                starSize={12}
+                                color={colors.yellowRating}
+                                onChange={() => {}}
+                                starStyle={{ marginHorizontal: 1, paddingBottom: 5 }}/>
+                            <View style={[styles.rowItem, styles.paddingBottomInit,]}>
+                                <MaterialIcons name="location-on" size={14} color={colors.primary} />
+                                <Text style={[styles.location, styles.fontsizeTen]}> New York, USA</Text>
+                            </View>
+                        </View>
+                    </View>
+                    <View>
+                        <View style={[styles.rowItem, styles.paddingBottomInit, { justifyContent: 'flex-end', paddingBottom: 5} ]}>
+                            <MaterialIcons name="lock" size={14} color={colors.primary} />
+                            <Text style={[styles.location, styles.fontsizeTen]}> 3 Completed trades</Text>
+                        </View>
+                        <View style={[styles.rowItem, styles.paddingBottomInit ]}>
+                            <Image source={require('../../../assets/images/bxs_time.png')} style={[styles.icon, {width: 12, height: 12}]}/>
+                            <Text style={[styles.location, styles.fontsizeTen]}> 8 hrs avg completion</Text>
+                        </View>
+                    </View>
+                </View>
+
+                <View style={[styles.bodyOffer, styles.exchangeContainer]}>
+                    <View style={styles.itemCenter}>
+                        <Text style={styles.currency}>{discussion.fromCurrency}</Text>
+                        <Text style={styles.currencyValue}>{discussion.from}</Text>
+                    </View>
+                    <Image source={require('../../../assets/images/icon-transfer.png')} style={styles.arrow}/>
+                    <View style={styles.itemCenter}>
+                        <Text style={styles.currency}>{discussion.toCurrency}</Text>
+                        <Text style={styles.currencyValue}>{discussion.to}</Text>
+                    </View>
+                </View>
+
+
+                <View style={styles.bodyOffer}>
+                    <View style={[styles.itemCenter, {flexDirection: 'row'}]}>
+                        <View style={{paddingRight: 10}}>
+                            <Image
+                                source={{ uri: "https://randomuser.me/api/portraits/women/3.jpg" }}
+                                style={styles.avatar}/>
+                            <Text style={styles.profileName}>Ateking12</Text>
+                        </View>
+                        <View>
+                            <StarRating
+                                rating={rating}
+                                starSize={12}
+                                color={colors.yellowRating}
+                                onChange={() => {}}
+                                starStyle={{ marginHorizontal: 1, paddingBottom: 5 }}/>
+                            <View style={[styles.rowItem, styles.paddingBottomInit,]}>
+                                <MaterialIcons name="location-on" size={14} color={colors.primary} />
+                                <Text style={[styles.location, styles.fontsizeTen]}> New York, USA</Text>
+                            </View>
+                        </View>
+                    </View>
+                    <View>
+                        <View style={[styles.rowItem, styles.paddingBottomInit, { justifyContent: 'flex-end', paddingBottom: 5} ]}>
+                            <MaterialIcons name="lock" size={14} color={colors.primary} />
+                            <Text style={[styles.location, styles.fontsizeTen]}> 3 Completed trades</Text>
+                        </View>
+                        <View style={[styles.rowItem, styles.paddingBottomInit ]}>
+                            <Image source={require('../../../assets/images/bxs_time.png')} style={[styles.icon, {width: 12, height: 12}]}/>
+                            <Text style={[styles.location, styles.fontsizeTen]}> 8 hrs avg completion</Text>
+                        </View>
+                    </View>
+                </View>
+
+            </View>
+        );
+    };
 
     if (!fontsLoaded) {
         return null;
     }
     return (
-        <View style={{flex: 1, backgroundColor: colors.background,}}>
+        <View style={styles.container}>
             {/* Header */}
             <HeaderWithMenuButtonComponent
                 title={t('my_trades')}
             />
-            <View style={styles.containerDetail}>
-                {/* Profile Card */}
-                <View style={styles.profileCard}>
-                    <Image source={require('../../../assets/images/avatar.png')} style={styles.profileImage} />
-                    <View style={styles.profileInfo}>
-                        <Text style={styles.profileName}>Tiksfon</Text>
-                        <Text style={styles.profileLocation}>London, United Kingdom</Text>
-                        <Text style={styles.profileStats}>Joined 1 Jan, 2023</Text>
-                        <Text style={styles.profileStats}>15 Completed trades</Text>
-                    </View>
-                    <TouchableOpacity>
-                        <Image source={require('../../../assets/images/edit.png')} style={styles.editIcon} />
-                    </TouchableOpacity>
-                </View>
+            <ScrollView contentContainerStyle={styles.containerScrollView}>
+                <View style={styles.containerDetail}>
+                    {/* Profile Card */}
+                    <View style={styles.containerProfileCard}>
+                        <View style={styles.cardProfile}>
+                            {/* Header */}
+                            <View style={styles.header}>
+                                <Image
+                                    source={{ uri: "https://randomuser.me/api/portraits/women/1.jpg" }}
+                                    style={styles.avatar}
+                                />
+                                <View style={styles.info}>
+                                    <Text style={styles.name}>Tiksfon</Text>
+                                    {/* Star Rating */}
+                                    <StarRating
+                                        rating={rating}
+                                        starSize={16}
+                                        color={colors.yellowRating}
+                                        onChange={() => {}}
+                                        starStyle={{ marginHorizontal: 1 }}/>
+                                </View>
+                                <TouchableOpacity>
+                                    <Image source={require('../../../assets/images/edit.png')} style={styles.editIcon}/>
+                                </TouchableOpacity>
+                            </View>
 
-                {/* Tab Selector */}
-                <View style={styles.tabContainer}>
-                    {['My Offers', 'Matched Trades', 'In Discussion'].map((tab) => (
-                        <TouchableOpacity
-                            key={tab}
-                            style={[styles.tab, selectedTab === tab && styles.activeTab]}
-                            onPress={() => setSelectedTab(tab)}>
-                            <Text style={[styles.tabText, selectedTab === tab && styles.activeTabText]}>{tab}</Text>
-                        </TouchableOpacity>
-                    ))}
-                </View>
+                            <View style={styles.userInfo}>
+                                <View style={styles.rowItem}>
+                                    <MaterialIcons name="location-on" size={18} color={colors.primary} />
+                                    <Text style={styles.location}> London, United Kingdom</Text>
+                                </View>
+                                <View style={styles.rowItem}>
+                                    <Feather name="calendar" size={18} color={colors.primary} />
+                                    <Text style={styles.location}> Joined 1 Jan, 2023</Text>
+                                </View>
 
-                {/* Offers List */}
-                {selectedTab === 'My Offers' && (
-                    <FlatList
-                        data={offersData}
-                        keyExtractor={(item) => item.id}
-                        renderItem={({ item }) => (
-                            <View style={styles.offerItem}>
-                                <Text style={styles.offerDate}>{item.date}</Text>
-                                <Text style={styles.offerDetails}>{item.from} ➞ {item.to}</Text>
-                                <Text style={styles.offerRate}>{item.rate}</Text>
-                                <View style={styles.matchContainer}>
-                                    <Text style={styles.matchText}>{item.matches}</Text>
-                                    <Text style={styles.matchLabel}>Matches</Text>
+                                <View style={styles.rowItem}>
+                                    <MaterialIcons name="lock" size={18} color={colors.primary} />
+                                    <Text style={styles.location}> 15 Completed trades</Text>
                                 </View>
                             </View>
-                        )}
+
+                            {/* Contenu étendu animé */}
+                            <Animated.View style={[styles.expandedContent, { height: heightAnimation }]}>
+                                {expanded && (
+                                    <>
+                                        <View style={styles.rowItem}>
+                                            <Image source={require('../../../assets/images/mdi_heart.png')} style={styles.icon}/>
+                                            <Text style={styles.location}> GBP, XAF, USD</Text>
+                                        </View>
+
+                                        <View style={styles.rowItem}>
+                                            <Image source={require('../../../assets/images/banking_change.png')} style={styles.icon}/>
+                                            <Text style={styles.location}> 3 Offers</Text>
+                                        </View>
+
+                                        <View style={styles.rowItem}>
+                                            <Image source={require('../../../assets/images/bxs_time.png')} style={styles.icon}/>
+                                            <Text style={styles.location}> 24 hrs average completion time</Text>
+                                        </View>
+
+                                        <View style={styles.rowItem}>
+                                            <Image source={require('../../../assets/images/x.png')} style={styles.icon}/>
+                                            <Text style={styles.location}> 2 Cancelled matches</Text>
+                                        </View>
+                                    </>
+                                )}
+                            </Animated.View>
+                        </View>
+
+                        {/* Bouton Toggle dans la découpe */}
+                        <TouchableOpacity style={styles.toggle} onPress={toggleExpand}>
+                            <MaterialIcons name={expanded ? "keyboard-arrow-up" : "keyboard-arrow-down"} size={24} color={colors.white} />
+                        </TouchableOpacity>
+                    </View>
+
+                    {/* Tab Selector */}
+                    <View style={styles.tabContainer}>
+                        {tabData.map((tab) => (
+                            <Pressable
+                                key={tab.id}
+                                style={[styles.tab, selectedTab === tab.id && styles.activeTab]}
+                                onPress={() => setSelectedTab(tab.id)}>
+                                <Text style={[styles.tabText, selectedTab === tab.id && styles.activeTabText]}>{tab.title}</Text>
+                            </Pressable>
+                        ))}
+                    </View>
+
+                    {/* Offers List */}
+                    <FlatList
+                        data={ selectedTab === '1' ? offersData : (selectedTab === '2' ? matchedTradesData : inDiscussionData)}
+                        keyExtractor={(item) => item.id}
+                        renderItem={({ item }) => selectedTab === '1' ? <TradeOfferItem offer={item}/> : (selectedTab === '2' ? <MatchedTradesItem matchedTrades={item}/> : <InDiscussionItem discussion={item}/>)}
+                        contentContainerStyle={styles.listContainer}
+                        nestedScrollEnabled={true}
+                        scrollEnabled={false} // Désactiver le défilement de la FlatList
                     />
-                )}
-            </View>
+                    {/* BottomSheet */}
+                </View>
+            </ScrollView>
+            <TradeBottomSheetComponent trade={selectedTrade} sheetRef={sheetRef} handleConfirmTrade={handleConfirmTrade} />
         </View>
     );
 };
 
 const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: colors.background,
+    },
+    containerScrollView: {
+        flexGrow: 1,
+    },
     containerDetail: {
         paddingHorizontal: responsiveSize(4),
     },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: responsiveSize(2),
     },
-    menuIcon: {
-        width: responsiveSize(6),
-        height: responsiveSize(6),
+    containerProfileCard: {
+        alignItems: "center",
+        marginVertical: 20,
     },
-    headerTitle: {
-        flex: 1,
-        textAlign: 'center',
-        fontSize: responsiveSize(5),
-        fontWeight: 'bold',
-        color: colors.white,
-    },
-    profileCard: {
+    cardProfile: {
         backgroundColor: colors.cardBackground,
-        padding: responsiveSize(4),
-        borderRadius: responsiveSize(3),
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginTop: 20
+        borderRadius: 20, // Bord arrondi général
+        padding: 15,
+        width: "100%",
+        paddingBottom: 25, // Laisser de l'espace pour le caret
     },
-    profileImage: {
-        width: responsiveSize(10),
-        height: responsiveSize(10),
-        borderRadius: responsiveSize(5),
+    avatar: {
+        width: 50,
+        height: 50,
+        borderRadius: 25,
     },
-    profileInfo: {
+    info: {
         flex: 1,
-        marginLeft: responsiveSize(3),
-    },
-    profileName: {
-        fontSize: responsiveSize(4),
-        fontWeight: 'bold',
-        color: colors.white,
-    },
-    profileLocation: {
-        color: colors.gray,
-    },
-    profileStats: {
-        color: colors.lightGray,
+        marginLeft: 10,
     },
     editIcon: {
-        width: responsiveSize(5),
-        height: responsiveSize(5),
+        width: 18,
+        height: 18
     },
+    userInfo: {
+        paddingTop: 10
+    },
+    name: {
+        color: colors.white,
+        fontSize: 18,
+        fontWeight: "bold",
+        fontFamily: 'Montserrat',
+    },
+    location: {
+        color: colors.white,
+        fontSize: 14,
+        fontWeight: 'medium',
+        fontFamily: 'Montserrat',
+    },
+    icon: {
+        width: 18,
+        height: 18
+    },
+    rowItem: {
+        flexDirection: 'row',
+        paddingBottom: 10
+    },
+    expandedContent: {
+        overflow: "hidden",
+        paddingBottom: 10,
+    },
+    toggle: {
+        position: "absolute",
+        bottom: -12,
+        backgroundColor: colors.cardBackground,
+        padding: 8,
+        borderRadius: 20,
+    },
+
     tabContainer: {
         flexDirection: 'row',
-        backgroundColor: colors.darkGray,
-        borderRadius: responsiveSize(2),
-        marginVertical: responsiveSize(2),
+        backgroundColor: colors.white,
+        borderRadius: responsiveSize(4),
+        marginVertical: responsiveSize(4),
         padding: responsiveSize(1),
     },
     tab: {
         flex: 1,
-        paddingVertical: responsiveSize(2),
+        paddingVertical: responsiveSize(3),
         alignItems: 'center',
-        borderRadius: responsiveSize(2),
+        borderRadius: responsiveSize(4),
     },
     activeTab: {
         backgroundColor: colors.primary,
     },
     tabText: {
-        color: colors.white,
+        color: colors.gray,
+        fontWeight: 'medium',
+        fontSize: 13,
+        fontFamily: 'Montserrat',
     },
     activeTabText: {
         fontWeight: 'bold',
+        color: colors.white,
+        fontSize: 13,
+        fontFamily: 'Montserrat',
     },
-    offerItem: {
+    listContainer: {
+        paddingBottom: 20,
+    },
+    cardOffer: {
         backgroundColor: colors.cardBackground,
-        padding: responsiveSize(4),
-        borderRadius: responsiveSize(3),
-        marginBottom: responsiveSize(2),
+        borderRadius: 12,
+        padding: 15,
+        marginBottom: 10,
     },
-    offerDate: {
-        color: colors.gray,
+    headerOffer: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
     },
-    offerDetails: {
-        fontSize: responsiveSize(4),
-        fontWeight: 'bold',
+    date: {
         color: colors.white,
+        fontSize: 12,
+        fontWeight: 'medium',
+        fontFamily: 'Montserrat',
     },
-    offerRate: {
-        color: colors.lightGray,
+    rate: {
+        color: colors.primary,
+        fontSize: 12,
+        fontWeight: "bold",
+        fontFamily: 'Montserrat',
     },
-    matchContainer: {
-        position: 'absolute',
-        right: responsiveSize(4),
-        top: responsiveSize(4),
-        backgroundColor: colors.primary,
-        borderRadius: responsiveSize(3),
-        padding: responsiveSize(1),
+    matchesLabel: {
+        color: colors.white,
+        fontSize: 12,
+        fontWeight: 'medium',
+        fontFamily: 'Montserrat',
+    },
+    bodyOffer: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginTop: 10,
+        width: '100%'
+    },
+    currency: {
+        color: colors.white,
+        fontSize: 24,
+        fontWeight: "semibold",
+        fontFamily: 'Montserrat',
+    },
+    currencyValue: {
+        color: colors.white,
+        fontSize: 14,
+        fontWeight: "medium",
+        fontFamily: 'Montserrat',
+    },
+    arrow: {
+        width: 24,
+        height: 24
+    },
+    matchesCircle: {
+        width: 58,
+        height: 58,
+        borderRadius: 30,
+        backgroundColor: colors.roseMatch,
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    matchesZero: {
+        backgroundColor: colors.roseMatch,
+    },
+    matchesText: {
+        color: colors.black,
+        fontWeight: "bold",
+        fontSize: 24,
+        fontFamily: 'Montserrat',
+    },
+    itemCenter: {
+        alignItems: 'center'
+    },
+    profileName: {
+        color: colors.white,
+        fontWeight: "regular",
+        fontSize: 10,
+        fontFamily: 'Montserrat',
+    },
+    paddingBottomInit: {
+        paddingBottom: 0
+    },
+    contentItems: {
+        justifyContent: 'space-between',
+        flexDirection: 'row',
+        paddingTop: 10,
+        alignItems: 'center'
+    },
+    fontsizeTen: {
+        fontSize: 10
+    },
+    exchangeContainer: {
+        backgroundColor: colors.white2,
         alignItems: 'center',
+        justifyContent: 'space-evenly',
+        marginHorizontal: 30,
+        padding: 10,
+        width: 'auto',
+        borderRadius: 20
     },
-    matchText: {
-        color: colors.white,
-        fontWeight: 'bold',
+    confirmedTrade: {
+        backgroundColor: colors.bgTradeItem,
+        padding: 0,
+        paddingTop: 15
     },
-    matchLabel: {
-        color: colors.white,
+    actionButtons: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        marginTop: 10,
+    },
+    acceptButtonOrDecline: {
+        backgroundColor: "#A3E4A1",
+        width: '49.5%',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 8
+    },
+    declineBgColor: {
+        backgroundColor: "#F5B7B1",
+        borderBottomRightRadius: 12,
+    },
+    txtAcceptOrDecline: {
+        color: colors.green1,
+        fontWeight: "semibold",
+        fontSize: 16,
+        fontFamily: 'Montserrat',
+    },
+    txtColorDecline: {
+        color: colors.red3,
     },
 });
 

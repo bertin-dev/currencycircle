@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: height * 0.06, // Hauteur adaptative des champs
         paddingHorizontal: 10,
-        backgroundColor: '#fff',
+        backgroundColor: colors.white,
         borderTopLeftRadius: 8,
         borderBottomLeftRadius: 8,
     },
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
         flex: 1,
         padding: 10,
         borderRadius: 8,
-        backgroundColor: '#fff',
+        backgroundColor: colors.white,
     },
     forgotPassword: {
         marginVertical: 8, // Espacement au-dessus et en dessous

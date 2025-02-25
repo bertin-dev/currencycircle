@@ -146,7 +146,6 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
             return;
         }
 
-        user.countryCode = countryCode;
         if(typeof country?.name === 'string') {
             user.country =  country.name;
         }
@@ -266,6 +265,7 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                         withCallingCode
                                         withModal
                                         onSelect={(country) => {
+                                            user.countryCode = `+${country.callingCode}`
                                             setCountryCode(country.cca2);
                                             setCountry(country);
                                         }}
@@ -288,6 +288,7 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                         withCallingCodeButton
                                         withModal
                                         onSelect={(country) => {
+                                            user.countryCode = `+${country.callingCode}`
                                             setCountryCode(country.cca2);
                                             setCountry(country);
                                         }}

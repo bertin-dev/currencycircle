@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        backgroundColor: '#1D2C5E',
+        backgroundColor: colors.cardBackground,
         paddingVertical: responsiveSize(2),
         paddingHorizontal: responsiveSize(6),
         borderBottomLeftRadius: responsiveSize(6),
