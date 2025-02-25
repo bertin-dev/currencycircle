@@ -46,22 +46,7 @@ const OTPCheckingScreen = ({navigation}: { navigation: any }) => {
                     {
                         text: t('resend_otp'),
                         onPress: async () => {
-                            const response = await resendOtp(user.email!);
-                            if (response.success) {
-                                console.log(t('otp_resend_successfully'), response.message);
-                                Toast.show({
-                                    type: 'success_with_icon',
-                                    text1: t('success'),
-                                    text2: response.message,
-                                });
-                            } else {
-                                console.log(t('error_resending_otp'), response.message);
-                                Toast.show({
-                                    type: 'error_with_icon',
-                                    text1: t('error'),
-                                    text2: response.message,
-                                });
-                            }
+                           await handleResendOtp();
                         },
                     },
                 ]
@@ -149,6 +134,45 @@ const OTPCheckingScreen = ({navigation}: { navigation: any }) => {
         }
     };
 
+    const handleResendOtp = async () => {
+        try {
+            const response = await resendOtp(user.email!);
+            if (response.success) {
+                console.log(t('otp_resend_successfully'), response.message);
+                Toast.show({
+                    type: 'success',
+                    text1: t('success'),
+                    text2: response.message,
+                    autoHide: true,
+                    visibilityTime: 4000,
+                    position: 'top',
+                });
+                setTimeout(() => {
+                    navigation.navigate('PreviewOtpChecking');
+                }, 2000);
+            } else {
+                console.log(t('error_resending_otp'), response.message);
+                Toast.show({
+                    type: 'error',
+                    text1: t('error'),
+                    text2: response.message,
+                    autoHide: true,
+                    visibilityTime: 4000,
+                    position: 'top',
+                });
+            }
+        } catch (error: any) {
+            Toast.show({
+                type: 'error',
+                text1: t('error'),
+                text2: error.response?.data?.message || error.message || 'Une erreur s\'est produite lors de la verification du code Otp',
+                autoHide: true,
+                visibilityTime: 4000,
+                position: 'top',
+            });
+        }
+    };
+
     const removeLastThreeDigits = (number: string): string => {
         return number.substring(0, number.length - 3); // Retirer les trois derniers chiffres
     };
@@ -190,7 +214,7 @@ const OTPCheckingScreen = ({navigation}: { navigation: any }) => {
                     </View>
 
                     {/* Countdown Timer */}
-                    <TouchableOpacity onPress={() => navigation.navigate('PreviewOtpChecking')}>
+                    <TouchableOpacity onPress={() => handleResendOtp()}>
                         <Text style={styles.timerText}>{t('resendCode')}</Text>
                     </TouchableOpacity>
                 </View>

@@ -42,7 +42,8 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
     const [profileImage, setProfileImage] = useState<string | null>(null);
     const [errors, setErrors] = useState<FormErrors>({} as FormErrors);
     const [loading, setLoading] = useState(false);
-    const { register } = useAuthContext();
+    const { register, updateDocuments } = useAuthContext();
+    const [isEditable, setIsEditable] = useState(false);
     const [personalInfoUser, setPersonalInfoUser] = useState<User>({
         title: user.title,
         name: user.name,
@@ -123,6 +124,7 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
         switch (field) {
             case 'profession':
                 errorMessage = validateProfession(value) != null ? t(validateProfession(value)) : validateProfession(value);
+                setIsEditable(false); // Désactive le champ de texte après sélection
                 break;
             case 'addressLine1':
                 errorMessage = validateAddress(value) != null ? t(validateAddress(value)) : validateAddress(value);
@@ -181,9 +183,9 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
         } else {
             try {
                 personalInfoUser.tcs = true;
-                personalInfoUser.phoneNumber = `+237${personalInfoUser.phoneNumber}`;
                 console.log(personalInfoUser);
                 setLoading(true);
+                //STEP 1 REGISTER
                 const response = await register(personalInfoUser);
                 if (response.success) {
                     Toast.show({
@@ -194,9 +196,36 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
                         visibilityTime: 4000,
                         position: 'top',
                     });
+
                     setTimeout(() => {
                         navigation.navigate('OTPChecking', {user: personalInfoUser});
                     }, 2000);
+
+                    //STEP 2 UPLOAD DOCUMENTS
+                    /*const responseUploadDoc = await updateDocuments(personalInfoUser);
+                    if (responseUploadDoc.success) {
+                        Toast.show({
+                            type: 'success',
+                            text1: t('success'),
+                            text2: response.message,
+                            autoHide: true,
+                            visibilityTime: 4000,
+                            position: 'top',
+                        });
+                        //STEP 3 REDIRECT OTP SCREEN
+                        setTimeout(() => {
+                            navigation.navigate('OTPChecking', {user: personalInfoUser});
+                        }, 2000);
+                    } else {
+                        Toast.show({
+                            type: 'error',
+                            text1: t('error'),
+                            text2: response.message,
+                            autoHide: true,
+                            visibilityTime: 4000,
+                            position: 'top',
+                        });
+                    }*/
                 } else {
                     Toast.show({
                         type: 'error',
@@ -222,6 +251,242 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
         }
     };
 
+    const professionsData = [
+        {
+            category: "Technology & IT",
+            professions: [
+                "Software Engineer",
+                "Data Scientist",
+                "Product Manager",
+                "UX/UI Designer",
+                "IT Support Specialist",
+                "Cybersecurity Analyst",
+                "Network Engineer",
+                "Cloud Engineer",
+                "DevOps Engineer",
+                "AI/ML Engineer",
+                "Database Administrator",
+                "Web Developer",
+                "Mobile App Developer",
+                "Game Developer",
+                "Blockchain Developer",
+                "System Administrator",
+                "Technical Writer",
+            ],
+        },
+        {
+            category: "Business & Management",
+            professions: [
+                "Entrepreneur",
+                "Business Analyst",
+                "Project Manager",
+                "Management Consultant",
+                "Operations Manager",
+                "Executive Assistant",
+                "HR Manager",
+                "Recruiter",
+                "Sales Manager",
+                "Customer Success Manager",
+            ],
+        },
+        {
+            category: "Finance & Accounting",
+            professions: [
+                "Accountant",
+                "Financial Analyst",
+                "Investment Banker",
+                "Auditor",
+                "Risk Analyst",
+                "Tax Consultant",
+                "Actuary",
+                "Loan Officer",
+                "Financial Planner",
+            ],
+        },
+        {
+            category: "Marketing & Communications",
+            professions: [
+                "Digital Marketer",
+                "Social Media Manager",
+                "Content Creator",
+                "SEO Specialist",
+                "Public Relations Specialist",
+                "Brand Manager",
+                "Copywriter",
+                "Market Research Analyst",
+                "Advertising Manager",
+            ],
+        },
+        {
+            category: "Legal & Compliance",
+            professions: [
+                "Lawyer",
+                "Legal Consultant",
+                "Paralegal",
+                "Compliance Officer",
+                "Corporate Counsel",
+                "Judge",
+                "Mediator",
+            ],
+        },
+        {
+            category: "Healthcare & Medicine",
+            professions: [
+                "Doctor",
+                "Nurse",
+                "Pharmacist",
+                "Dentist",
+                "Surgeon",
+                "Psychologist",
+                "Psychiatrist",
+                "Physical Therapist",
+                "Occupational Therapist",
+                "Veterinarian",
+                "Radiologist",
+                "Medical Researcher",
+                "Paramedic",
+                "Dietitian/Nutritionist",
+            ],
+        },
+        {
+            category: "Education & Research",
+            professions: [
+                "Teacher",
+                "Professor",
+                "Lecturer",
+                "Researcher",
+                "Academic Advisor",
+                "Librarian",
+                "Special Education Teacher",
+                "Tutor",
+            ],
+        },
+        {
+            category: "Engineering & Manufacturing",
+            professions: [
+                "Civil Engineer",
+                "Mechanical Engineer",
+                "Electrical Engineer",
+                "Chemical Engineer",
+                "Aerospace Engineer",
+                "Biomedical Engineer",
+                "Industrial Engineer",
+                "Robotics Engineer",
+                "Automotive Engineer",
+                "Manufacturing Engineer",
+            ],
+        },
+        {
+            category: "Arts, Design & Entertainment",
+            professions: [
+                "Graphic Designer",
+                "Fashion Designer",
+                "Photographer",
+                "Illustrator",
+                "Interior Designer",
+                "Musician",
+                "Actor",
+                "Film Director",
+                "Video Editor",
+                "Animator",
+                "Art Curator",
+            ],
+        },
+        {
+            category: "Media & Journalism",
+            professions: [
+                "Journalist",
+                "Editor",
+                "News Anchor",
+                "Broadcast Producer",
+                "Radio Host",
+                "Podcaster",
+                "Scriptwriter",
+            ],
+        },
+        {
+            category: "Construction & Skilled Trades",
+            professions: [
+                "Architect",
+                "Carpenter",
+                "Electrician",
+                "Plumber",
+                "Welder",
+                "Mason",
+                "Roofer",
+                "Surveyor",
+                "Construction Manager",
+            ],
+        },
+        {
+            category: "Transportation & Logistics",
+            professions: [
+                "Driver (Taxi, Truck, Delivery, etc.)",
+                "Pilot",
+                "Flight Attendant",
+                "Air Traffic Controller",
+                "Ship Captain",
+                "Logistics Coordinator",
+                "Supply Chain Manager",
+                "Warehouse Manager",
+            ],
+        },
+        {
+            category: "Hospitality & Tourism",
+            professions: [
+                "Chef",
+                "Hotel Manager",
+                "Event Planner",
+                "Travel Agent",
+                "Tour Guide",
+                "Bartender",
+                "Housekeeper",
+            ],
+        },
+        {
+            category: "Public Services & Government",
+            professions: [
+                "Police Officer",
+                "Firefighter",
+                "Military Personnel",
+                "Diplomat",
+                "Public Policy Analyst",
+                "Government Officer",
+            ],
+        },
+        {
+            category: "Environmental & Agriculture",
+            professions: [
+                "Farmer",
+                "Environmental Scientist",
+                "Agricultural Engineer",
+                "Ecologist",
+                "Forestry Technician",
+                "Fisheries Manager",
+            ],
+        },
+        {
+            category: "Sports & Fitness",
+            professions: [
+                "Fitness Trainer",
+                "Sports Coach",
+                "Athlete",
+                "Yoga Instructor",
+                "Sports Analyst",
+            ],
+        },
+        {
+            category: "Miscellaneous & Other",
+            professions: [
+                "Social Worker",
+                "Clergy/Pastor",
+                "Humanitarian Aid Worker",
+                "Private Investigator",
+                "Other",
+            ],
+        },
+    ];
+
     if (!fontsLoaded) {
         return null;
     }
@@ -246,22 +511,34 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
                             </View>
 
                             {/*Profession*/}
-                            <View style={[styles.inputContainerRowRight, {marginTop: 0}]}>
+                            <View style={styles.inputContainerRowRight}>
                                 <TextInput
                                     placeholder={t('profession')}
                                     value={personalInfoUser.profession}
-                                    onChangeText={(value) => handleInputChange('profession', value)}
-                                    style={[styles.input, styles.inputWithPicker]}
+                                    editable={isEditable} // Rendre le champ non modifiable
+                                    style={styles.input}
                                 />
                                 <View style={styles.iconWrapperPicker}>
                                     <Picker
                                         selectedValue={personalInfoUser.profession}
                                         onValueChange={(value) => handleInputChange('profession', value)}
                                         style={styles.picker}
+                                        dropdownIconColor={colors.white}
                                         mode="dropdown">
-                                        {/*<Picker.Item label="Engineer" value="Engineer"/>
-                                        <Picker.Item label="Doctor" value="Doctor"/>
-                                        <Picker.Item label="Teacher" value="Teacher"/>*/}
+                                        <Picker.Item label={t('selectProfession')} value="" />
+                                        {/*{professionsData.map((category, index) => (
+                                            <Picker.Item
+                                                label={category.category}
+                                                value={category.category}
+                                                key={index}
+                                                enabled={false} // Rendre non sélectionnable
+                                            />
+                                        ))}*/}
+                                        {professionsData.map((category) =>
+                                            category.professions.map((profession, index) => (
+                                                <Picker.Item label={profession} value={profession} key={index} />
+                                            ))
+                                        )}
                                     </Picker>
                                 </View>
                             </View>
@@ -511,6 +788,9 @@ const styles = StyleSheet.create({
         width: '100%',
         height: '100%',
         borderRadius: 10,
+    },
+    categoryItem: {
+        fontWeight: 'bold',
     },
 });
 
