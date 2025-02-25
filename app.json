@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "currencycircle-mobile-app",
+    "name": "currency circle",
     "slug": "currencycircle-mobile-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -23,6 +23,8 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "scheme": "myapp",
+    "platforms": ["ios", "android", "web"]
   }
 }
