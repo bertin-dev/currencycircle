@@ -66,7 +66,7 @@ const ChangePasswordScreen: React.FC<{ navigation: any }> = ({navigation}) => {
     const validateForm = (): boolean => {
         const newErrors: FormErrors = {};
         newErrors.password = validatePassword(user.password!);
-        newErrors.confirmPassword = validateEmail(user.confirmPassword!);
+        newErrors.confirmPassword = validatePassword(user.confirmPassword!);
         if (user.password !== user.confirmPassword) {
             newErrors.confirmPassword = t('passwordMismatch');
         }
