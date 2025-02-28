@@ -1,11 +1,12 @@
 import React, {createContext, useEffect, useState, ReactNode, useContext} from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios, {AxiosRequestConfig} from "axios";
-import { BASE_URL } from "../config";
 import {User} from "../models/userModel";
 import {ApiResponse} from "../models/apiResponse";
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from "expo-linking";
+import { BASE_URL } from '@env';
+import {Convert, ConvertResponse} from "../models/convertModel";
 
 
 interface AuthContextType {
@@ -13,7 +14,7 @@ interface AuthContextType {
     logout: () => void;
     isLoading: boolean;
     userToken: string | null;
-    userInfo: any;
+    userInfo: User | null;
     register: (user: User) => Promise<ApiResponse<User>>;
     otpVerify: (email: string, otpCode: string) => Promise<ApiResponse<User>>;
     resendOtp: (emailOrPhone: string) => Promise<ApiResponse<User>>;
@@ -22,6 +23,8 @@ interface AuthContextType {
     updateDocuments: (user: User) => Promise<ApiResponse<User>>;
     googleAuth: () => void;
     facebookAuth: () => void;
+    getConvertCurrency: (convert: Convert) => Promise<ApiResponse<ConvertResponse>>;
+    isLoadingConvertCurrency: boolean;
 }
 
 // Définition des types pour les props du provider
@@ -36,6 +39,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [userToken, setUserToken] = useState<string | null>(null);
     const [userInfo, setUserInfo] = useState<User | null>(null);
+    const [isLoadingConvertCurrency, setIsLoadingConvertCurrency] = useState(false);
 
     /**
      * Registers a new user via the API.
@@ -539,9 +543,46 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             console.error("Erreur de récupération des infos utilisateur", error);
         }
     };
+
+    const getConvertCurrency = async (convert: Convert): Promise<ApiResponse<ConvertResponse>> => {
+        console.info(convert);
+        setIsLoadingConvertCurrency(true);
+        try {
+            const response =
+                await axios.post<ApiResponse<ConvertResponse>>(`${BASE_URL}/latest`, {
+                    "from": `${convert.from}`,
+                    "to": `${convert.to}`
+                });
+            const resultConvert = response.data;
+            console.log(`------------------${resultConvert}`);
+            if (resultConvert.success && resultConvert.data !== null) {
+                console.log(resultConvert);
+                return {
+                    success: resultConvert.success,
+                    message: resultConvert.message,
+                    data: resultConvert.data
+                };
+            } else {
+                return {
+                    success: resultConvert.success,
+                    message: resultConvert.message || 'Convert error',
+                    data: resultConvert.data
+                };
+            }
+        } catch (error: any) {
+            return {
+                success: false,
+                message: error.response?.data?.message || error.message || 'Une erreur s\'est produite lors de la conversion.'
+            };
+        } finally {
+            setIsLoadingConvertCurrency(false);
+        }
+    };
+
     return (
         <AuthContext.Provider value={{ login, logout, isLoading, userToken, userInfo, register, otpVerify, resendOtp,
-            changePassword, forgotPassword, updateDocuments, googleAuth, facebookAuth
+            changePassword, forgotPassword, updateDocuments, googleAuth, facebookAuth,
+            getConvertCurrency, isLoadingConvertCurrency
         }}>
             {children}
         </AuthContext.Provider>

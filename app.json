@@ -13,18 +13,30 @@
       "backgroundColor": "#3A4579"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ccfx.app"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#3A4579"
-      }
+      },
+      "package": "com.ccfx.app",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "scheme": "myapp",
-    "platforms": ["ios", "android", "web"]
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b679547e-21a7-4598-924c-49fdfcac49b0"
+      }
+    }
   }
 }
