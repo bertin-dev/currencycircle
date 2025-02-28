@@ -1,16 +1,20 @@
 import React, {useEffect, useState} from "react";
 import {View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, Button, Image, ScrollView} from "react-native";
-import { Picker } from "@react-native-picker/picker";
-import { Ionicons } from "@expo/vector-icons";
+import {Picker} from "@react-native-picker/picker";
+import {Ionicons} from "@expo/vector-icons";
 import {useTranslation} from "react-i18next";
 import {useCustomFonts} from "../../hooks/useCustomFonts";
 import HeaderWithMenuButtonComponent from "../../components/HeaderWithMenuButtonComponent";
 import colors from "../../styles/colors";
 import {Currency} from "../../models/currency";
 import CountryFlag from "react-native-country-flag";
+import {useAuthContext} from "../../store/AuthContext";
+import Toast from "react-native-toast-message";
+import {Convert} from "../../models/convertModel";
 
 
 const HomeScreen = () => {
+    const {getConvertCurrency, isLoadingConvertCurrency, userInfo} = useAuthContext();
     const currencies: Record<string, number> = {
         "AED": 0.2722940776,
         "AFN": 0.014648439,
@@ -188,25 +192,67 @@ const HomeScreen = () => {
         "ZWL": 0.0000147856
     };
     const currencyKeys = Object.keys(currencies);
-    const [fromCurrency, setFromCurrency] = useState(currencyKeys[0]); // Ex: "AUD"
-    const [toCurrency, setToCurrency] = useState(currencyKeys[1]);
-    const [amount, setAmount] = useState("1200");
-    const [exchangeRate, setExchangeRate] = useState(currencies[toCurrency] / currencies[fromCurrency]);
+    const [fromCurrency, setFromCurrency] = useState(userInfo?.currency ?? currencyKeys[164]); // Ex: "USD"
+    const [toCurrency, setToCurrency] = useState(currencyKeys[155]);
+    const [amount, setAmount] = useState("0");
+    const [exchangeRate, setExchangeRate] = useState(currencies[fromCurrency] / currencies[toCurrency]);
     const [modalVisible, setModalVisible] = useState(false);
     const [tempRate, setTempRate] = useState(exchangeRate.toString());
     const [tempAmount, setTempAmount] = useState(amount.toString());
     const [modalAmountVisible, setModalAmountVisible] = useState(false);
     const convertedAmount = (parseFloat(amount) * exchangeRate).toLocaleString();
-    const { t } = useTranslation();
+    const {t} = useTranslation();
     const fontsLoaded = useCustomFonts();
 
     useEffect(() => {
-        setExchangeRate(currencies[toCurrency] / currencies[fromCurrency]);
+        setExchangeRate(currencies[fromCurrency] / currencies[toCurrency]);
+        // handleConvert({
+        //         "from": fromCurrency,
+        //         "to": fromCurrency
+        //     });
     }, [fromCurrency, toCurrency]);
 
     if (!fontsLoaded) {
         return null;
     }
+
+    const handleConvert = async (convert: Convert) => {
+        try {
+            //setLoading(true);
+            const response = await getConvertCurrency(convert);
+            if (response.success) {
+                Toast.show({
+                    type: 'success',
+                    text1: t('success'),
+                    text2: response.message,
+                    autoHide: true,
+                    visibilityTime: 4000,
+                    position: 'top',
+                });
+            } else {
+                Toast.show({
+                    type: 'error',
+                    text1: t('error'),
+                    text2: response.message,
+                    autoHide: true,
+                    visibilityTime: 4000,
+                    position: 'top',
+                });
+            }
+        } catch (error: any) {
+            Toast.show({
+                type: 'error',
+                text1: t('error'),
+                text2: error.message,
+                autoHide: true,
+                visibilityTime: 4000,
+                position: 'top',
+            });
+        } finally {
+            //isLoadingConvertCurrency(false);
+        }
+    };
+
     return (
         <View style={styles.container}>
             <HeaderWithMenuButtonComponent
@@ -215,25 +261,26 @@ const HomeScreen = () => {
             <ScrollView style={styles.containerConvert}>
                 <View style={styles.card}>
                     <Text style={styles.rateText}>
-                        1 {fromCurrency} = {exchangeRate.toFixed(2)} {toCurrency}
+                        1 {fromCurrency} = {exchangeRate.toFixed(4)} {toCurrency}
                     </Text>
 
                     <View style={styles.containerIHave}>
                         <Text style={styles.label}>{t('i_have')}</Text>
                         <View style={styles.inputContainer}>
-                            <CountryFlag isoCode={fromCurrency.slice(0, 2)} size={20} style={styles.flag} />
+                            <CountryFlag isoCode={fromCurrency.slice(0, 2)} size={20} style={styles.flag}/>
                             <Picker
                                 selectedValue={fromCurrency}
                                 style={styles.picker}
                                 dropdownIconColor={colors.white}
                                 onValueChange={(itemValue) => setFromCurrency(itemValue)}>
                                 {currencyKeys.map((currency) => (
-                                    <Picker.Item key={currency} label={currency} value={currency} />
+                                    <Picker.Item key={currency} label={currency} value={currency}/>
                                 ))}
                             </Picker>
                             <View style={{flex: 1.4}}>
                                 <TouchableOpacity style={styles.rateBox} onPress={() => setModalAmountVisible(true)}>
-                                    <Image style={styles.editIcon} source={require('../../../assets/images/edit-icon2.png')} />
+                                    <Image style={styles.editIcon}
+                                           source={require('../../../assets/images/edit-icon2.png')}/>
                                     <Text style={styles.rateTextValue}>{amount}</Text>
                                 </TouchableOpacity>
                             </View>
@@ -241,25 +288,25 @@ const HomeScreen = () => {
                     </View>
 
                     <View style={styles.dividerContainer}>
-                        <View style={styles.divider} />
+                        <View style={styles.divider}/>
                         <TouchableOpacity style={styles.swapButton}>
-                            <Ionicons name="swap-vertical" size={20} color={colors.white} />
+                            <Ionicons name="swap-vertical" size={20} color={colors.white}/>
                         </TouchableOpacity>
-                        <View style={styles.divider} />
+                        <View style={styles.divider}/>
                     </View>
 
 
                     <View style={styles.containerIWant}>
                         <Text style={styles.label}>{t('i_want')}</Text>
                         <View style={styles.inputContainer}>
-                            <CountryFlag isoCode={toCurrency.slice(0, 2)} size={20} style={styles.flag} />
+                            <CountryFlag isoCode={toCurrency.slice(0, 2)} size={20} style={styles.flag}/>
                             <Picker
                                 selectedValue={toCurrency}
                                 style={styles.picker}
                                 dropdownIconColor={colors.white}
                                 onValueChange={(itemValue) => setToCurrency(itemValue)}>
                                 {currencyKeys.map((currency) => (
-                                    <Picker.Item key={currency} label={currency} value={currency} />
+                                    <Picker.Item key={currency} label={currency} value={currency}/>
                                 ))}
                             </Picker>
                             <View style={styles.txtAmountConvert}>
@@ -271,11 +318,9 @@ const HomeScreen = () => {
                 </View>
 
 
-
-
                 <View style={styles.containerHeaderExchange}>
-                    <Text style={styles.label}>My exchange rate</Text>
-                    <Text style={styles.label2}>(You can change this rate)</Text>
+                    <Text style={styles.label}>{t('my_exchange_rate')}</Text>
+                    <Text style={styles.label2}>({t('you_can_change_this_rate')})</Text>
                 </View>
 
                 <View style={styles.exchangeRateContainer}>
@@ -288,58 +333,75 @@ const HomeScreen = () => {
                         <Text style={[styles.text, {paddingBottom: 15, textAlign: 'center'}]}>{toCurrency}</Text>
                         <TouchableOpacity style={styles.rateBox} onPress={() => setModalVisible(true)}>
                             <Image style={styles.editIcon} source={require('../../../assets/images/edit-icon2.png')}/>
-                            <Text style={styles.rateTextValue}>{exchangeRate.toFixed(2)}</Text>
+                            <Text style={styles.rateTextValue}>{tempRate.slice(0, 7)}</Text>
                         </TouchableOpacity>
                     </View>
 
                 </View>
 
-                <Text style={styles.infoText}>
-                    Reference rate only, from www.xe.com
-                </Text>
-                <Text style={{fontSize: 16, fontWeight: "semibold", fontFamily: 'Montserrat', color: colors.white}}>$0 match fee </Text>
+                <Text style={styles.infoText}>{t('reference_rate_only')}</Text>
+                <Text style={{fontSize: 16, fontWeight: "semibold", fontFamily: 'Montserrat', color: colors.white}}>$0
+                    {t('match_fee')} </Text>
                 <Text style={[styles.infoText, {fontSize: 12}]}>
-                    <Text style={{fontWeight: 'bold'}}>(0.5% of the value of the transaction)</Text> will be required when you
-                    match with a buyer. CurrencyCircle will unlock your counterparty's profile and chat function.
+                    <Text style={{fontWeight: 'bold'}}>({t('05_of_the_value_of_the_transaction')})</Text>
+                     {t('when_you_match_with_a_buyer')}
                 </Text>
-
-                <Modal visible={modalVisible} transparent animationType="slide">
-                    <View style={styles.modalContainer}>
-                        <View style={styles.modalContent}>
-                            <Text style={styles.modalTitle}>Edit Exchange Rate</Text>
-                            <TextInput
-                                style={styles.modalInput}
-                                keyboardType="numeric"
-                                value={tempRate}
-                                onChangeText={setTempRate}
-                            />
-                            <View style={styles.modalButtons}>
-                                <Button title="Cancel" onPress={() => setModalVisible(false)} color="red" />
-                                <Button title="Save" onPress={() => {
-                                    setExchangeRate(parseFloat(tempRate) || exchangeRate);
-                                    setModalVisible(false);
-                                }} />
-                            </View>
-                        </View>
-                    </View>
-                </Modal>
 
                 <Modal visible={modalAmountVisible} transparent animationType="slide">
                     <View style={styles.modalContainer}>
                         <View style={styles.modalContent}>
-                            <Text style={styles.modalTitle}>Montant</Text>
+                            <Text style={styles.modalTitle}>{t('amount')}</Text>
                             <TextInput
                                 style={styles.modalInput}
                                 keyboardType="numeric"
                                 value={tempAmount}
                                 onChangeText={setTempAmount}
                             />
+                            {/* Boutons */}
                             <View style={styles.modalButtons}>
-                                <Button title="Cancel" onPress={() => setModalAmountVisible(false)} color="red" />
-                                <Button title="Save" onPress={() => {
-                                    setAmount(tempAmount || "0");
-                                    setModalAmountVisible(false);
-                                }} />
+                                <TouchableOpacity
+                                    style={[styles.buttonContainer, {backgroundColor: colors.gray2, marginLeft: 5}]}
+                                    onPress={() => setModalAmountVisible(false)}>
+                                    <Text style={styles.buttonTextStyle}>{t('cancel')}</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.buttonContainer, {marginRight: 5}]}
+                                    onPress={() => {
+                                        setAmount(tempAmount || "0");
+                                        setModalAmountVisible(false);
+                                    }}>
+                                    <Text style={[styles.buttonTextStyle, {color: colors.white}]}>{t('validate')}</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    </View>
+                </Modal>
+
+                <Modal visible={modalVisible} transparent animationType="fade">
+                    <View style={styles.modalContainer}>
+                        <View style={styles.modalContent}>
+                            <Text style={styles.modalTitle}>{t('edit_exchange_rate')}</Text>
+                            <TextInput
+                                style={styles.modalInput}
+                                keyboardType="numeric"
+                                value={tempRate}
+                                onChangeText={setTempRate}
+                            />
+                            {/* Boutons */}
+                            <View style={styles.modalButtons}>
+                                <TouchableOpacity
+                                    style={[styles.buttonContainer, {backgroundColor: colors.gray2, marginLeft: 5}]}
+                                    onPress={() => setModalVisible(false)}>
+                                    <Text style={styles.buttonTextStyle}>{t('cancel')}</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.buttonContainer, {marginRight: 5}]}
+                                    onPress={() => {
+                                        setExchangeRate(parseFloat(tempRate) || exchangeRate);
+                                        setModalVisible(false);
+                                    }}>
+                                    <Text style={[styles.buttonTextStyle, {color: colors.white}]}>{t('edit')}</Text>
+                                </TouchableOpacity>
                             </View>
                         </View>
                     </View>
@@ -367,11 +429,11 @@ const styles = StyleSheet.create({
         marginBottom: 10
     },
     card: {
-            backgroundColor: colors.cardBackground,
-            padding: 10,
-            borderRadius: 10,
-            marginVertical: 20,
-        },
+        backgroundColor: colors.cardBackground,
+        padding: 10,
+        borderRadius: 10,
+        marginVertical: 20,
+    },
     containerHeaderExchange: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -419,7 +481,7 @@ const styles = StyleSheet.create({
     },
     swapButton: {
         alignItems: "center",
-        marginVertical: 10 ,
+        marginVertical: 10,
         backgroundColor: colors.primary,
         borderRadius: 30,
         padding: 8
@@ -464,23 +526,46 @@ const styles = StyleSheet.create({
         fontWeight: "medium",
         fontFamily: 'Montserrat',
     },
-    modalContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "rgba(0, 0, 0, 0.5)" },
-    modalContent: { backgroundColor: "white", padding: 20, borderRadius: 10, width: "80%" },
-    modalTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 10 },
-    modalInput: { borderBottomWidth: 1, marginBottom: 10, fontSize: 16, textAlign: "center" },
-    modalButtons: { flexDirection: "row", justifyContent: "space-between" },
+    modalContainer: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        backgroundColor: "rgba(0, 0, 0, 0.5)"
+    },
+    modalContent: {
+        backgroundColor: colors.white,
+        padding: 20,
+        borderRadius: 10,
+        width: "80%"
+    },
+    modalTitle: {
+        fontSize: 20,
+        fontWeight: "bold",
+        fontFamily: 'Montserrat',
+        marginBottom: 10
+    },
+    modalInput: {
+        borderBottomWidth: 1,
+        marginBottom: 10,
+        fontSize: 26,
+        fontFamily: 'Montserrat',
+        textAlign: "center"
+    },
+    modalButtons: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        marginTop: 20,
+    },
     text: {
         color: colors.white,
         fontSize: 20,
         fontWeight: "semibold",
         fontFamily: 'Montserrat',
     },
-
     containerIHave: {
         //backgroundColor: colors.red,
     },
     containerIWant: {},
-
     flag: {
         width: 32, // Augmentation de la taille
         height: 32,
@@ -500,6 +585,19 @@ const styles = StyleSheet.create({
         alignItems: "flex-end",
         flexDirection: 'row',
         justifyContent: 'flex-end'
+    },
+    buttonContainer: {
+        backgroundColor: colors.primary,
+        paddingVertical: 12,
+        borderRadius: 15,
+        width: '45%',
+        alignItems: 'center'
+    },
+    buttonTextStyle: {
+        color: colors.red2,
+        fontSize: 20,
+        fontWeight: 'semibold',
+        fontFamily: 'Montserrat'
     }
 });
 

@@ -101,5 +101,14 @@
   "create_offer": "Créer une offre",
   "i_have": "J'ai",
   "i_want": "Je veux",
-  "my_trades": "Mes transactions"
+  "my_trades": "Mes transactions",
+  "my_exchange_rate": "Mon taux de change",
+  "you_can_change_this_rate": "Vous pouvez modifier",
+  "reference_rate_only": "Tarif de référence uniquement, sur www.xe.com",
+  "match_fee": " de frais de correspondance",
+  "05_of_the_value_of_the_transaction": "0,5% de la valeur de la transaction",
+  "when_you_match_with_a_buyer": " sera requis lors de votre mise en relation avec un acheteur. CurrencyCircle débloquera le profil et la fonction de chat de votre contrepartie.",
+  "edit_exchange_rate": "Modifier le taux de change",
+  "amount": "Montant",
+  "edit": "Modifier"
 }

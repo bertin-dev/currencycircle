@@ -63,6 +63,12 @@ export interface User {
     phoneNumber?: string;
 
     /**
+     * The user's currency.
+     * @type {string | undefined}
+     */
+    currency?: string;
+
+    /**
      * The user's password (used for account creation or authentication).
      * @type {string | undefined}
      */
@@ -110,11 +116,37 @@ export interface User {
      */
     code?: string;
 
+
+    /**
+     * The user's joinedAt.
+     * @type {string | undefined}
+     */
+    joinedAt?: string;
+
     /**
      * The user's postal code.
      * @type {string | undefined}
      */
     tcs?: boolean;
+
+
+    /**
+     * The user's verified.
+     * @type {string | undefined}
+     */
+    verified?: boolean;
+
+    /**
+     * The user's createdAt.
+     * @type {string | undefined}
+     */
+    createdAt?: string;
+
+    /**
+     * The user's updatedAt.
+     * @type {string | undefined}
+     */
+    updatedAt?: string;
 
     /**
      * Authentication token associated with the user's session.

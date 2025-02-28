@@ -102,5 +102,14 @@
   "i_have": "I have",
   "i_want": "I want",
   "my_trades": "My Trades",
-  "yes": "yes"
+  "yes": "yes",
+  "my_exchange_rate": "My exchange rate",
+  "you_can_change_this_rate": "You can change this rate",
+  "reference_rate_only": "Reference rate only, from www.xe.com",
+  "match_fee": "match fee",
+  "05_of_the_value_of_the_transaction": "0.5% of the value of the transaction",
+  "when_you_match_with_a_buyer": " will be required when you match with a buyer. CurrencyCircle will unlock your counterparty's profile and chat function.",
+  "edit_exchange_rate": "Edit Exchange Rate",
+  "amount": "Amount",
+  "edit": "Edit"
 }

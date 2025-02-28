@@ -110,7 +110,6 @@ const LoginScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                     });
                 }
             } catch (error: any) {
-                setLoading(false);
                 Toast.show({
                     type: 'error',
                     text1: t('error'),
