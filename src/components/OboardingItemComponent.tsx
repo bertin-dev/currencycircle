@@ -13,20 +13,20 @@ interface OnboardingItemProps {
 }
 
 const OnboardingItemComponent: React.FC<OnboardingItemProps> = ({ item }) => {
-    const { width } = useWindowDimensions();
+    const { width, height } = useWindowDimensions();
     const { t } = useTranslation();
     const fontsLoaded = useCustomFonts();
     if (!fontsLoaded) {
         return null;
     }
     return (
-        <View style={[styles.container, { width }]}>
+        <View style={[styles.container, { width, height }]}>
             <Image
                 source={item.image}
-                style={[styles.image, { width, resizeMode: "contain" }]}
+                style={[styles.image, {resizeMode: "contain" }]}
             />
 
-            <View style={{ flex: 0.4,  justifyContent: 'flex-end' }}>
+            <View style={{ justifyContent: 'flex-end' }}>
                 <Text style={styles.title}>{t(item.title)}</Text>
                 <Text style={styles.description}>{t(item.description)}</Text>
             </View>
@@ -38,10 +38,11 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         alignItems: "center",
-        paddingHorizontal: 25,
+        padding: 25
     },
     image: {
-        flex: 0.6,
+        width: '90%',
+        height: '60%'
     },
     title: {
         fontWeight: "bold",

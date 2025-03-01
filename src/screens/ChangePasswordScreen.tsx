@@ -130,9 +130,12 @@ const ChangePasswordScreen: React.FC<{ navigation: any }> = ({navigation}) => {
             <KeyboardAvoidingView
                 behavior={Platform.OS === "ios" ? "padding" : "height"}
                 style={{flex: 1}}>
-                <ImageBackground source={require("../../assets/images/bg.png")} style={styles.background}>
+                <ImageBackground source={require("../../assets/images/bg.png")}
+                                 style={[styles.background, { width, height }]}
+                                 resizeMode="cover">
                     <ImageBackground source={require("../../assets/images/bg-signin-forgot-newpassword.png")}
-                                     style={styles.background}>
+                                     style={[styles.background, { width, height }]}
+                                     resizeMode="cover">
 
                         <HeaderWithBackButtonComponent
                             navigation={navigation}
@@ -197,9 +200,8 @@ const styles = StyleSheet.create({
         paddingBottom: Platform.OS === "ios" ? height * 0.05 : height * 0.02, // Gestion des différences entre iOS & Android
     },
     background: {
-        flex: 1,
-        resizeMode: "cover",
-        ...StyleSheet.absoluteFillObject, // Ensures the background covers the entire screen
+        width: '100%',
+        height: '100%',
     },
     inputContainerRowRight: {
         flexDirection: 'row',
@@ -209,6 +211,7 @@ const styles = StyleSheet.create({
         marginTop: 15,
         borderWidth: 1,
         borderColor: '#ccc',
+        width: '100%',
     },
     inputRow: {
         flex: 1,

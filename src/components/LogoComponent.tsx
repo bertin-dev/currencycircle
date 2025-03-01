@@ -17,7 +17,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         width: '100%',
-        paddingVertical: height * 0.15,
+        paddingVertical: height * 0.08,
     },
     icon: {
         width: width * 0.7,

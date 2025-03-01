@@ -27,9 +27,12 @@ const VerificationComponent: React.FC<VerificationProps> = ({
         return null;
     }
     return (
-        <ImageBackground source={require("../../assets/images/bg.png")} style={styles.background}>
+        <ImageBackground source={require("../../assets/images/bg.png")}
+                         style={[styles.background, { width, height }]}
+                         resizeMode="cover">
             <ImageBackground source={require("../../assets/images/bg-signin-forgot-newpassword.png")}
-                             style={styles.overlayBackground}>
+                             style={[styles.background, { width, height }]}
+                             resizeMode="cover">
 
                 {/* Bouton de retour */}
                 <HeaderWithBackButtonComponent
@@ -61,7 +64,6 @@ const VerificationComponent: React.FC<VerificationProps> = ({
 
 const styles = StyleSheet.create({
     background: {
-        flex: 1,
         width: "100%",
         height: "100%",
     },

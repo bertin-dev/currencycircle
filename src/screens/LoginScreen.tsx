@@ -162,9 +162,12 @@ const LoginScreen: React.FC<{ navigation: any }> = ({navigation}) => {
         <KeyboardAvoidingView
             behavior={Platform.OS === "ios" ? "padding" : "height"}
             style={{flex: 1}}>
-            <ImageBackground source={require("../../assets/images/bg.png")} style={styles.background}>
+            <ImageBackground source={require("../../assets/images/bg.png")}
+                             style={[styles.background, { width, height }]}
+                             resizeMode="cover">
                 <ImageBackground source={require("../../assets/images/bg-signin-forgot-newpassword.png")}
-                                 style={styles.background}>
+                                 style={[styles.background, { width, height }]}
+                                 resizeMode="cover">
                     <ScrollView contentContainerStyle={styles.container}>
                         <View style={styles.innerContainer}>
                             {/* Partie supérieure (Logo) */}
@@ -266,9 +269,8 @@ const styles = StyleSheet.create({
         paddingBottom: Platform.OS === "ios" ? height * 0.05 : height * 0.02, // Gestion des différences entre iOS & Android
     },
     background: {
-        flex: 1,
-        resizeMode: "cover",
-        ...StyleSheet.absoluteFillObject, // Ensures the background covers the entire screen
+        width: '100%',
+        height: '100%',
     },
     title: {
         fontSize: 26,

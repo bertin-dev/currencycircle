@@ -494,10 +494,12 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
     return (
         <ImageBackground
             source={require('../../assets/images/bg.png')}
-            style={styles.background}>
+            style={[styles.background, { width, height }]}
+            resizeMode="cover">
             <ImageBackground
                 source={require('../../assets/images/bg-register.png')}
-                style={styles.backgroundOverlay}>
+                style={[styles.background, { width, height }]}
+                resizeMode="cover">
 
                 <ScrollView contentContainerStyle={styles.container}>
                     <View style={styles.innerContainer}>
@@ -645,9 +647,6 @@ const styles = StyleSheet.create({
         flex: 1,
         resizeMode: 'cover',
         ...StyleSheet.absoluteFillObject,
-    },
-    backgroundOverlay: {
-        flex: 1,
     },
     container: {
         flexGrow: 1,

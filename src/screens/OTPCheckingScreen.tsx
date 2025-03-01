@@ -11,6 +11,7 @@ import Toast from "react-native-toast-message";
 import {User} from "../models/userModel";
 import {useAuthContext} from "../store/AuthContext";
 import HeaderWithBackButtonComponent from "../components/HeaderWithBackButtonComponent";
+import {height, width} from "../utils/dimensions";
 
 type RootStackEmail = {
     OTPChecking: { user: User };
@@ -178,8 +179,12 @@ const OTPCheckingScreen = ({navigation}: { navigation: any }) => {
     };
 
     return (
-        <ImageBackground source={require("../../assets/images/bg.png")} style={styles.background}>
-            <ImageBackground source={require("../../assets/images/bg-otp.png")} style={styles.background}>
+        <ImageBackground source={require("../../assets/images/bg.png")}
+                         style={[styles.background, { width, height }]}
+                         resizeMode="cover">
+            <ImageBackground source={require("../../assets/images/bg-otp.png")}
+                             style={[styles.background, { width, height }]}
+                             resizeMode="cover">
 
                 <HeaderWithBackButtonComponent
                     navigation={navigation}
@@ -230,9 +235,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 25,
     },
     background: {
-        flex: 1,
-        resizeMode: "cover",
-        ...StyleSheet.absoluteFillObject, // Ensures the background covers the entire screen
+        width: '100%',
+        height: '100%'
     },
     title: {
         fontSize: 24,

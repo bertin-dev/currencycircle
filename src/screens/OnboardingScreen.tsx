@@ -5,6 +5,7 @@ import NextButtonComponent from "../components/NextButtonComponent";
 import OnboardingItemComponent from "../components/OboardingItemComponent";
 import PaginatorComponent from "../components/PaginatorComponent";
 import slides, {Slide} from "../models/slides";
+import {height, width} from "../utils/dimensions";
 
 const OnboardingScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     const [currentIndex, setCurrentIndex] = useState<number>(0);
@@ -52,8 +53,14 @@ const OnboardingScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
     return (
         <View style={styles.container}>
-            <ImageBackground source={require("../../assets/images/bg.png")} style={styles.background}>
-                <ImageBackground source={require("../../assets/images/bg-slide.png")} style={styles.background}>
+            <ImageBackground
+                source={require("../../assets/images/bg.png")}
+                style={[styles.background, { width, height }]}
+                resizeMode="cover">
+                <ImageBackground
+                    source={require("../../assets/images/bg-slide.png")}
+                    style={[styles.background, { width, height }]}
+                    resizeMode="cover">
                     <View style={styles.containerItem}>
                         <FlatList
                             data={slides}
@@ -97,12 +104,10 @@ const styles = StyleSheet.create({
     },
     containerItem: {
         flex: 3,
-        paddingTop: 40
     },
     background: {
-        flex: 1,
-        resizeMode: "cover",
-        ...StyleSheet.absoluteFillObject, // Ensures the background covers the entire screen
+        width: '100%',
+        height: '100%',
     },
 });
 
