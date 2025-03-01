@@ -10,6 +10,9 @@ import StarRating from "react-native-star-rating-widget";
 import BottomSheet from '@gorhom/bottom-sheet';
 import TradeBottomSheetComponent from "../../components/TradeBottomSheetComponent";
 import {Pressable} from "react-native-gesture-handler";
+import {useAuthContext} from "../../store/AuthContext";
+import ShimmerPlaceHolder from 'react-native-shimmer-placeholder';
+import LinearGradient from 'expo-linear-gradient';
 
 
 interface Trade {
@@ -30,26 +33,43 @@ const OffersScreen = () => {
     const {t} = useTranslation();
     const fontsLoaded = useCustomFonts();
     const [selectedTab, setSelectedTab] = useState('1');
-    const offersData = [
+    const { userInfo } = useAuthContext();
+
+    const [expanded, setExpanded] = useState(false);
+    const [rating] = useState(5);
+    const animation = useRef(new Animated.Value(0)).current; // Valeur animée
+    // Interpolation pour l'animation de hauteur
+    const heightAnimation = animation.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, 110], // Ajuste la hauteur selon ton besoin
+    });
+
+    const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+    const sheetRef = useRef<BottomSheet>(null);
+    const [confirmedTrades, setConfirmedTrades] = useState<{ [key: string]: boolean }>({});
+
+    // Etat pour simuler le chargement et les données réelles
+    const [loading, setLoading] = useState(true);
+    const [offers, setOffers] = useState<any[]>([]);
+
+    const tabData = [
+        { id: '1', title: t('my_offers') },
+        { id: '2', title: t('matched_rades') },
+        { id: '3', title: t('in_discussion') },
+    ];
+
+    /*const offersData = [
         { id: '1', date: '06/04/2023', from: '1200', fromCurrency: 'USD', to: '792,000', toCurrency: 'XAF', rate: '1 USD = 660 XAF', matches: 3 },
         { id: '2', date: '02/04/2023', from: '1,000', fromCurrency: 'USD', to: '649,000', toCurrency: 'XAF', rate: '1 USD = 649 XAF', matches: 0 },
         { id: '3', date: '06/04/2023', from: '500', fromCurrency: 'GBP', to: '365,000', toCurrency: 'XAF', rate: '1 GBP = 730 XAF', matches: 7 },
-    ];
+    ];*/
+    const offersData: any[] = [];
     const matchedTradesData: Trade[] = [
         { id: '1', date: '06/04/2023', from: '1200', fromCurrency: 'USD', to: '792,000', toCurrency: 'XAF', rate: '1 USD = 660 XAF', matches: 3, user: "Tiksfon", location: "London, UK", completedTrades: 3 },
         { id: '2', date: '02/04/2023', from: '1,000', fromCurrency: 'USD', to: '649,000', toCurrency: 'XAF', rate: '1 USD = 649 XAF', matches: 0, user: "Matthew", location: "New York, USA", completedTrades: 6 },
     ];
     const inDiscussionData = [
         { id: '1', date: '06/04/2023', from: '1200', fromCurrency: 'USD', to: '792,000', toCurrency: 'XAF', rate: '1 USD = 660 XAF', matches: 3 },
-    ];
-    const [expanded, setExpanded] = useState(false);
-    const [rating] = useState(5);
-    const animation = useRef(new Animated.Value(0)).current; // Valeur animée
-
-    const tabData = [
-        { id: '1', title: 'My Offers' },
-        { id: '2', title: 'Matched Trades' },
-        { id: '3', title: 'In Discussion' },
     ];
 
     // Animation de déploiement / repliage
@@ -62,19 +82,8 @@ const OffersScreen = () => {
         setExpanded(!expanded);
     };
 
-    // Interpolation pour l'animation de hauteur
-    const heightAnimation = animation.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0, 110], // Ajuste la hauteur selon ton besoin
-    });
-
-    const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
-    const sheetRef = useRef<BottomSheet>(null);
-    const [confirmedTrades, setConfirmedTrades] = useState<{ [key: string]: boolean }>({});
-
     const openBottomSheet = (trade: any) => {
         setSelectedTrade(trade);
-        console.log("Ouverture du BottomSheet...");
         sheetRef.current?.expand(); // Ouvre le BottomSheet
     };
 
@@ -95,7 +104,7 @@ const OffersScreen = () => {
                 <View style={styles.headerOffer}>
                     <Text style={styles.date}>{offer.date}</Text>
                     <Text style={styles.rate}>{offer.rate}</Text>
-                    <Text style={styles.matchesLabel}>Matches</Text>
+                    <Text style={styles.matchesLabel}>{t('matches')}</Text>
                 </View>
 
                 <View style={styles.bodyOffer}>
@@ -115,10 +124,6 @@ const OffersScreen = () => {
             </View>
         );
     };
-
-    useEffect(() => {
-        console.log("Selected Trade:", selectedTrade);
-    }, [selectedTrade]);
     const MatchedTradesItem = ({ matchedTrades } : {matchedTrades: any}) => {
         return (
             <Pressable onPress={() => openBottomSheet(matchedTrades)}
@@ -274,9 +279,95 @@ const OffersScreen = () => {
         );
     };
 
+    // Composant shimmer imitant le design d'une offre
+    const ShimmerTradeOfferItem = () => {
+        return (
+            <View style={styles.cardOffer}>
+                <View style={styles.headerOffer}>
+                    <ShimmerPlaceHolder
+                        LinearGradient={LinearGradient as any}
+                        visible={false}
+                        duration={1000}
+                        style={[styles.date, { width: 50, height: 12 }]}
+                    />
+                    <ShimmerPlaceHolder
+                        LinearGradient={LinearGradient as any}
+                        visible={false}
+                        duration={1000}
+                        style={[styles.rate, { width: 80, height: 12 }]}
+                    />
+                    <ShimmerPlaceHolder
+                        LinearGradient={LinearGradient as any}
+                        visible={false}
+                        duration={1000}
+                        style={[styles.matchesLabel, { width: 60, height: 12 }]}
+                    />
+                </View>
+                <View style={styles.bodyOffer}>
+                    <View style={styles.itemCenter}>
+                        <ShimmerPlaceHolder
+                            LinearGradient={LinearGradient as any}
+                            visible={false}
+                            duration={1000}
+                            style={[styles.currency, { width: 30, height: 34, paddingBottom: 10 }]}
+                        />
+                        <ShimmerPlaceHolder
+                            LinearGradient={LinearGradient as any}
+                            visible={false}
+                            duration={1000}
+                            style={[styles.currencyValue, { width: 40, height: 14}]}
+                        />
+                    </View>
+                    <ShimmerPlaceHolder
+                        style={[styles.arrow, { width: 24, height: 24 }]}
+                    />
+                    <View style={styles.itemCenter}>
+                        <ShimmerPlaceHolder
+                            LinearGradient={LinearGradient as any}
+                            visible={false}
+                            duration={1000}
+                            style={[styles.currency, { width: 30, height: 34, paddingBottom: 10 }]}
+                        />
+                        <ShimmerPlaceHolder
+                            LinearGradient={LinearGradient as any}
+                            visible={false}
+                            duration={1000}
+                            style={[styles.currencyValue, { width: 40, height: 14 }]}
+                        />
+                    </View>
+                    <ShimmerPlaceHolder
+                        LinearGradient={LinearGradient as any}
+                        visible={false}
+                        duration={1000}
+                        style={[styles.matchesCircle, { width: 58, height: 58, borderRadius: 30 }]}
+                    />
+                </View>
+            </View>
+        );
+    };
+
+
+    useEffect(() => {
+        console.log("Selected Trade:", selectedTrade);
+    }, [selectedTrade]);
+
+    useEffect(() => {
+        // Simuler un appel API avec un délai
+        const timer = setTimeout(() => {
+            setOffers(offersData);
+            setLoading(false);
+        }, 2000);
+        return () => clearTimeout(timer);
+    }, []);
+
     if (!fontsLoaded) {
         return null;
     }
+
+    const handleAddOffer = () => {
+        console.log("Add Offer");
+    };
+
     return (
         <View style={styles.container}>
             {/* Header */}
@@ -295,7 +386,7 @@ const OffersScreen = () => {
                                     style={styles.avatar}
                                 />
                                 <View style={styles.info}>
-                                    <Text style={styles.name}>Tiksfon</Text>
+                                    <Text style={styles.name}>{userInfo?.name}</Text>
                                     {/* Star Rating */}
                                     <StarRating
                                         rating={rating}
@@ -312,11 +403,11 @@ const OffersScreen = () => {
                             <View style={styles.userInfo}>
                                 <View style={styles.rowItem}>
                                     <MaterialIcons name="location-on" size={18} color={colors.primary} />
-                                    <Text style={styles.location}> London, United Kingdom</Text>
+                                    <Text style={styles.location}> {userInfo?.country}, {userInfo?.city}</Text>
                                 </View>
                                 <View style={styles.rowItem}>
                                     <Feather name="calendar" size={18} color={colors.primary} />
-                                    <Text style={styles.location}> Joined 1 Jan, 2023</Text>
+                                    <Text style={styles.location}> {userInfo?.joinedAt}</Text>
                                 </View>
 
                                 <View style={styles.rowItem}>
@@ -331,7 +422,7 @@ const OffersScreen = () => {
                                     <>
                                         <View style={styles.rowItem}>
                                             <Image source={require('../../../assets/images/mdi_heart.png')} style={styles.icon}/>
-                                            <Text style={styles.location}> GBP, XAF, USD</Text>
+                                            <Text style={styles.location}> {userInfo?.currency}</Text>
                                         </View>
 
                                         <View style={styles.rowItem}>
@@ -373,10 +464,26 @@ const OffersScreen = () => {
 
                     {/* Offers List */}
                     <FlatList
-                        data={ selectedTab === '1' ? offersData : (selectedTab === '2' ? matchedTradesData : inDiscussionData)}
-                        keyExtractor={(item) => item.id}
-                        renderItem={({ item }) => selectedTab === '1' ? <TradeOfferItem offer={item}/> : (selectedTab === '2' ? <MatchedTradesItem matchedTrades={item}/> : <InDiscussionItem discussion={item}/>)}
+                        data={ selectedTab === '1' ? (loading ? [1, 2, 3, 4] : offers) : (selectedTab === '2' ? matchedTradesData : inDiscussionData)}
+                        keyExtractor={(item) => loading ? item.toString() : item.id}
+                        renderItem={({ item }) =>
+                            selectedTab === '1' ? (loading ? <ShimmerTradeOfferItem /> : <TradeOfferItem offer={item}/> ) :
+                            (selectedTab === '2' ? <MatchedTradesItem matchedTrades={item}/>
+                                : <InDiscussionItem discussion={item}/>)}
                         contentContainerStyle={styles.listContainer}
+                        ListEmptyComponent={
+                            <View style={styles.emptyList}>
+                                <Text style={[styles.textNoOffer, {paddingHorizontal: 45}]}>{t('you_have_no_offers_matched_trades_or_discussions')}</Text>
+                                <Image source={require('../../../assets/images/no_offer.png')} style={styles.emptyImage} />
+                                <View style={{flexDirection: 'row', marginVertical: 10}}>
+                                    <Text style={styles.textNoOffer}>{t('click_the')}  </Text>
+                                    <Pressable onPress={() => handleAddOffer()}>
+                                        <Image source={require('../../../assets/images/add_offer.png')} style={styles.addOfferImage} />
+                                    </Pressable>
+                                    <Text style={styles.textNoOffer}>  {t('Sign_to_create_an_offer')}</Text>
+                                </View>
+                            </View>
+                        }
                         nestedScrollEnabled={true}
                         scrollEnabled={false} // Désactiver le défilement de la FlatList
                     />
@@ -622,6 +729,29 @@ const styles = StyleSheet.create({
     txtColorDecline: {
         color: colors.red3,
     },
+    emptyList: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: 20
+    },
+    emptyImage: {
+        width: 240,
+        height: 240,
+        resizeMode: 'contain',
+    },
+    addOfferImage: {
+        width: 20,
+        height: 20,
+        resizeMode: 'contain',
+    },
+    textNoOffer: {
+        color: colors.white,
+        fontWeight: "regular",
+        fontSize: 14,
+        fontFamily: 'Montserrat',
+        textAlign: 'center'
+    }
 });
 
 export default OffersScreen;
