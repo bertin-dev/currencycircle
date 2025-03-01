@@ -22,6 +22,9 @@ const Colors = {
     white2: 'rgba(255, 255, 255, 0.1)',
     green1 : "#36AA00",
     red3 : "#FF0000",
+    gray1: '#ccc',
+    white1: '#eee',
+    gray8: '#888',
 
 };
 

@@ -110,5 +110,20 @@
   "when_you_match_with_a_buyer": " sera requis lors de votre mise en relation avec un acheteur. CurrencyCircle débloquera le profil et la fonction de chat de votre contrepartie.",
   "edit_exchange_rate": "Modifier le taux de change",
   "amount": "Montant",
-  "edit": "Modifier"
+  "edit": "Modifier",
+  "convert_failed": "Conversion échoué",
+  "convert_success": "Conversion réussi",
+  "currency": "Devise",
+  "search_currency": "Recherche devise",
+  "my_offers": "Mes Offres",
+  "matched_rades": "Transactions",
+  "in_discussion": "En discussion",
+  "matches": "Correspondances",
+  "click_the": "Cliquez sur le",
+  "Sign_to_create_an_offer": "Signez pour créer une offre",
+  "you_have_no_offers_matched_trades_or_discussions": "Vous n'avez pas d'offres, d'échanges correspondants ou de discussions.",
+  "home": "Accueil",
+  "offers": "Offres",
+  "notifications": "Notifications",
+  "settings": "Configurations"
 }

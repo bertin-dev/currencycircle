@@ -111,5 +111,20 @@
   "when_you_match_with_a_buyer": " will be required when you match with a buyer. CurrencyCircle will unlock your counterparty's profile and chat function.",
   "edit_exchange_rate": "Edit Exchange Rate",
   "amount": "Amount",
-  "edit": "Edit"
+  "edit": "Edit",
+  "convert_failed": "Conversion failed",
+  "convert_success": "Conversion successful",
+  "currency": "Currency",
+  "search_currency": "Search currency",
+  "my_offers": "My Offers",
+  "matched_rades": "Matched Trades",
+  "in_discussion": "In Discussion",
+  "matches": "Matches",
+  "click_the": "Click the",
+  "Sign_to_create_an_offer": "Sign to create an offer",
+  "you_have_no_offers_matched_trades_or_discussions": "You have no offers, Matched trades or discussions.",
+  "home": "Home",
+  "offers": "Offers",
+  "notifications": "Notifications",
+  "settings": "Settings"
 }
