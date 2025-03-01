@@ -9,9 +9,11 @@ import NotificationsScreen from "../screens/tab/NotificationsScreen";
 import SettingsScreen from "../screens/tab/SettingsScreen";
 import colors from "../styles/colors";
 import { responsiveSize } from "../utils/responsiveSize";
+import CurrencySelectorBase from "../components/CurrencySelectorBase";
 
 export type AppStackParamList = {
     MainApp: undefined;
+    CurrencySelectorBase: undefined;
 };
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -27,10 +29,10 @@ const Tabs = () => {
                 tabBarStyle: styles.tabBar,
             }}>
             {[
-                { name: "Home", component: HomeScreen, icon: require('../../assets/images/home.png') },
-                { name: "Offers", component: OffersScreen, icon: require('../../assets/images/offers.png') },
-                { name: "Notifications", component: NotificationsScreen, icon: require('../../assets/images/notifications.png') },
-                { name: "Settings", component: SettingsScreen, icon: require('../../assets/images/settings.png') }
+                { name: t('home'), component: HomeScreen, icon: require('../../assets/images/home.png') },
+                { name: t('offers'), component: OffersScreen, icon: require('../../assets/images/offers.png') },
+                { name: t('notifications'), component: NotificationsScreen, icon: require('../../assets/images/notifications.png') },
+                { name: t('settings'), component: SettingsScreen, icon: require('../../assets/images/settings.png') }
             ].map(({ name, component, icon }) => (
                 <Tab.Screen
                     key={name}
@@ -58,6 +60,10 @@ const AuthStack: React.FC = () => {
                 component={Tabs}
                 options={{ headerShown: false }}
             />
+            <Stack.Screen
+                name="CurrencySelectorBase"
+                component={CurrencySelectorBase}
+            />
         </Stack.Navigator>
     );
 };
@@ -74,8 +80,7 @@ const styles = StyleSheet.create({
         borderTopLeftRadius: 30,
         borderTopRightRadius: 30,
         justifyContent: 'center',
-        alignItems: 'center',
-        paddingTop: responsiveSize(2)
+        paddingTop: responsiveSize(2),
     },
     iconContainer: {
         justifyContent: 'center',
