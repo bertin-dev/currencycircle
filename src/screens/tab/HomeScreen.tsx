@@ -6,7 +6,6 @@ import {
     TouchableOpacity,
     StyleSheet,
     Modal,
-    Button,
     Image,
     ScrollView,
     ActivityIndicator

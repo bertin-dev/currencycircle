@@ -7,13 +7,12 @@ import {
     StyleSheet,
     ScrollView,
     ImageBackground,
-    Platform, LogBox, Alert
+    Platform, LogBox
 } from 'react-native';
 import {Picker} from '@react-native-picker/picker';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import colors from "../styles/colors";
-import CountryPicker from 'react-native-country-picker-modal';
-import {CountryCode, Country} from 'react-native-country-picker-modal';
+import CountryPicker, { CountryCode, Country} from 'react-native-country-picker-modal';
 import {User} from "../models/userModel";
 import {useCustomFonts} from "../hooks/useCustomFonts";
 import {useTranslation} from "react-i18next";
@@ -68,17 +67,19 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
     LogBox.ignoreLogs([
         'Support for defaultProps will be removed',
     ]);
+
     const handleDateChange = (event: any, selectedDate: Date | undefined) => {
         const currentDate = selectedDate || new Date();
         setShowPicker(false);
         const dob = currentDate.toISOString().split('T')[0];
         if (isOver10(dob)) {
             setUser({...user, dob});
-            setErrors((prevErrors) => ({...prevErrors, dateOfBirth: undefined}));
+            setErrors((prevErrors) => ({...prevErrors, dob: undefined}));
         } else {
-            setErrors((prevErrors) => ({...prevErrors, dateOfBirth: t('atLeast10')}));
+            setErrors((prevErrors) => ({...prevErrors, dob: t('atLeast10')}));
         }
     };
+
 
     const handleInputChange = (field: keyof FormErrors, value: string) => {
         let errorMessage: string | null;
@@ -194,8 +195,12 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
     }
 
     return (
-        <ImageBackground source={require('../../assets/images/bg.png')} style={styles.background}>
-            <ImageBackground source={require('../../assets/images/bg-register.png')} style={styles.background}>
+        <ImageBackground source={require('../../assets/images/bg.png')}
+                         style={[styles.background, { width, height }]}
+                         resizeMode="cover">
+            <ImageBackground source={require('../../assets/images/bg-register.png')}
+                             style={[styles.background, { width, height }]}
+                             resizeMode="cover">
                 <ScrollView contentContainerStyle={styles.container}>
                     <View style={styles.innerContainer}>
                         {/* Partie supérieure (Logo) */}
@@ -216,6 +221,7 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                                 <View style={styles.iconWrapperPicker}>
                                     <Picker
                                         selectedValue={user.title}
+                                        dropdownIconColor={colors.white}
                                         onValueChange={(itemValue) => handleInputChange('title', itemValue)}
                                         style={styles.picker}>
                                         <Picker.Item label="Mr" value="Mr"/>
@@ -398,9 +404,8 @@ const styles = StyleSheet.create({
         paddingBottom: Platform.OS === "ios" ? height * 0.05 : height * 0.02, // Gestion des différences entre iOS & Android
     },
     background: {
-        flex: 1,
-        resizeMode: "cover",
-        ...StyleSheet.absoluteFillObject,
+        width: '100%',
+        height: '100%',
     },
     containerTitle: {
         paddingVertical: 20
