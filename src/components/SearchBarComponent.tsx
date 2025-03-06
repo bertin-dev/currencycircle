@@ -2,7 +2,6 @@ import React from 'react';
 import {
     View,
     TextInput,
-    TouchableOpacity,
     StyleSheet,
     Image,
 } from 'react-native';
@@ -14,8 +13,6 @@ const SearchBarComponent: React.FC<SearchBarProps> = ({
                                                  placeholder = "Search...",
                                                  value,
                                                  onChangeText,
-                                                 onIconPress,
-                                                 showNotificationIcon = false, // Par défaut, désactivé
                                              }) => {
     return (
         <View style={styles.searchBar}>
@@ -31,16 +28,6 @@ const SearchBarComponent: React.FC<SearchBarProps> = ({
                 style={styles.searchIcon}
                 testID="search-icon"
             />
-            {showNotificationIcon && (
-                <TouchableOpacity onPress={onIconPress}>
-                    <Image
-                        source={require('../../assets/images/mdi_notifications-none_icon.png')}
-                        style={styles.notificationIcon}
-                        testID="notification-icon"
-
-                    />
-                </TouchableOpacity>
-            )}
         </View>
     );
 };
@@ -76,12 +63,7 @@ const styles = StyleSheet.create({
         left: 10,
         top: '50%',
         transform: [{ translateY: -10 }],
-    },
-    notificationIcon: {
-        width: 24,
-        height: 24,
-        marginLeft: 10,
-    },
+    }
 });
 
 export default SearchBarComponent;

@@ -644,9 +644,8 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
 
 const styles = StyleSheet.create({
     background: {
-        flex: 1,
-        resizeMode: 'cover',
-        ...StyleSheet.absoluteFillObject,
+        width: '100%',
+        height: '100%'
     },
     container: {
         flexGrow: 1,
