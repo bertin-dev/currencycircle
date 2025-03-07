@@ -175,7 +175,7 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
         }
     };
 
-    const handleFacebookSubmit = async () => {
+    /*const handleFacebookSubmit = async () => {
         try {
             facebookAuth();
         } catch (error: any) {
@@ -188,7 +188,7 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                 position: 'top',
             });
         }
-    };
+    };*/
 
     if (!fontsLoaded) {
         return null;
@@ -358,12 +358,12 @@ const RegisterScreen: React.FC<{ navigation: any }> = ({navigation}) => {
 
                             {/*social media*/}
                             <View style={styles.socialButtonsContainer}>
-                                <SocialButtonComponent
+                                {/*<SocialButtonComponent
                                     icon={require("../../assets/images/icon-facebook.png")}
                                     text={t("facebook")}
                                     onPress={() => handleFacebookSubmit()}
                                     styleWidth={{width: 18}}
-                                />
+                                />*/}
                                 <SocialButtonComponent
                                     icon={require("../../assets/images/icon-google.png")}
                                     text={t("google")}
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     },
     iconWrapperRight: {
         width: 44,
-        height: 44,
+        height: height * 0.07,
         backgroundColor: colors.primary,
         justifyContent: 'center',
         alignItems: 'center',
@@ -471,8 +471,7 @@ const styles = StyleSheet.create({
         margin: 2
     },
     picker: {
-        width: 105,
-        height: 49,
+        width: 100,
         color: colors.white,
     },
     inputContainerWithPicker: {
