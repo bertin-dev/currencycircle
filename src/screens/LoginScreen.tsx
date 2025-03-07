@@ -222,12 +222,12 @@ const LoginScreen: React.FC<{ navigation: any }> = ({navigation}) => {
 
                                 {/*social media*/}
                                 <View style={styles.socialButtonsContainer}>
-                                    <SocialButtonComponent
+                                    {/*<SocialButtonComponent
                                         icon={require("../../assets/images/icon-facebook.png")}
                                         text={t("facebook")}
                                         onPress={() => handleFacebookSubmit()}
                                         styleWidth={{width: 18}}
-                                    />
+                                    />*/}
                                     <SocialButtonComponent
                                         icon={require("../../assets/images/icon-google.png")}
                                         text={t("google")}
