@@ -373,7 +373,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             } else {
                 console.log("Aucun utilisateur trouvé.");
             }
-            //logout();
         } catch (e) {
             console.log(`isLogged in error ${e}`);
         } finally {
@@ -394,6 +393,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     useEffect(() => {
         isLoggedIn(); // Checks if the user is logged in
     }, []); // Empty dependency array ensures it only runs once on mount
+
+    useEffect(() => {
+        if (userInfo) {
+            setCurrencyData(currencies);
+        }
+    }, [userInfo]);
+
 
     /**
      * Verifies a user's OTP code and updates user session information.
