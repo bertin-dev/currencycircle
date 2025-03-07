@@ -22,6 +22,8 @@
   "address1": "Adresse 1",
   "address2": "Adresse 2",
   "postal_code": "Code postal",
+  "city": "Ville",
+  "profession": "Profession",
   "upload_national_id_or_passport": "Veuillez télécharger une preuve d'identité, par exemple un passeport, une carte nationale d'identité ou un permis de conduire.",
   "accept": "Accepter",
   "accept_format": "Les formats acceptés sont JPG et PNG.",
@@ -89,7 +91,7 @@
   "you_control_your_bid_or_offer_rate": "Vous contrôlez votre taux d'enchère ou d'offre",
   "Join_marketplace_connect_with_ordinary": "Rejoignez la place de marché, connectez-vous avec des gens ordinaires et échangez votre monnaie sans tracas",
   "you_must_accept_terms_conditions": "Vous devez accepter les conditions générales.",
-  "change_avatar": "Changer d'avatar",
+  "upload_an_id": "Télécharger un identifiant",
   "select_option": "Sélectionner une option",
   "camera": "Appareil photo",
   "gallery": "Galerie",
@@ -125,5 +127,7 @@
   "home": "Accueil",
   "offers": "Offres",
   "notifications": "Notifications",
-  "settings": "Configurations"
+  "settings": "Configurations",
+  "please_accept_the_terms_conditions": "Veuillez accepter les conditions générales",
+  "general_conditions": "Conditions Générales"
 }

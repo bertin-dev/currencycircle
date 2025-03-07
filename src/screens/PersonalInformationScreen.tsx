@@ -75,7 +75,7 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
         if (cameraPermission.status === 'granted' && galleryPermission.status === 'granted') {
             // Afficher la boîte de dialogue avec les options
             Alert.alert(
-                t('change_avatar'),
+                t('upload_an_id'),
                 t('select_option'),
                 [
                     {text: t('camera'), onPress: () => pickImageFromCamera()},
@@ -172,7 +172,7 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
         const isFormValid = validateForm();
 
         if (!termsAccepted) {
-            Alert.alert(t('error'), t('you_must_accept_terms_conditions'));
+            Alert.alert(t('general_conditions'), t('please_accept_the_terms_conditions'));
             return;
         }
 
@@ -527,7 +527,6 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
                                         style={styles.picker}
                                         dropdownIconColor={colors.white}
                                         mode="dropdown">
-                                        <Picker.Item label={t('selectProfession')} value="" />
                                         {/*{professionsData.map((category, index) => (
                                             <Picker.Item
                                                 label={category.category}
@@ -607,7 +606,7 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
                             </Text>
                             <TouchableOpacity style={styles.uploadContainer} onPress={handleCameraIconPress}>
                                 {profileImage ? (
-                                    <Image source={{ uri: profileImage! }} style={styles.uploadedImage} />
+                                    <Image source={{ uri: profileImage! }} style={styles.uploadedImage} resizeMode="contain"/>
                                 ) : (
                                     <>
                                         <MaterialCommunityIcons name="image-plus" size={50} color={colors.white} />
@@ -771,7 +770,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.blue1,
         borderStyle: 'dashed',
         width: "100%",
-        height: 139,
+        height: 200,
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: 15,

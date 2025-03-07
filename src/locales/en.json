@@ -22,6 +22,8 @@
   "address1": "Address 1",
   "address2": "Address 2",
   "postal_code": "Postal Code",
+  "city": "City",
+  "profession": "Profession",
   "upload_national_id_or_passport": "Please upload a proof of ID e.g Passport, National ID card or Driver's License.",
   "accept": "Accept",
   "accept_format": "Accepted formats are JPG and PNG.",
@@ -89,7 +91,7 @@
   "you_control_your_bid_or_offer_rate": "You control your Bid or Offer Rate",
   "Join_marketplace_connect_with_ordinary": "Join the marketplace, connect with ordinary people and swap your currency hassle-free",
   "you_must_accept_terms_conditions": "You must accept the Terms & Conditions.",
-  "change_avatar": "Change avatar",
+  "upload_an_id": "Upload an ID",
   "select_option": "Select an option",
   "camera": "Camera",
   "gallery": "Gallery",
@@ -126,5 +128,7 @@
   "home": "Home",
   "offers": "Offers",
   "notifications": "Notifications",
-  "settings": "Settings"
+  "settings": "Settings",
+  "please_accept_the_terms_conditions": "Please accept the Terms & Conditions",
+  "general_conditions": "General Conditions"
 }
