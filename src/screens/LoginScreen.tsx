@@ -139,7 +139,7 @@ const LoginScreen: React.FC<{ navigation: any }> = ({navigation}) => {
         }
     };
 
-    const handleFacebookSubmit = async () => {
+    /*const handleFacebookSubmit = async () => {
         try {
             facebookAuth();
         } catch (error: any) {
@@ -152,7 +152,7 @@ const LoginScreen: React.FC<{ navigation: any }> = ({navigation}) => {
                 position: 'top',
             });
         }
-    };
+    };*/
 
     if (!fontsLoaded) {
         return null;
