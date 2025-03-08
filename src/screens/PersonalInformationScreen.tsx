@@ -622,11 +622,13 @@ const PersonalInformationScreen: React.FC<{ navigation: any }> = ({navigation}) 
                                     onValueChange={setTermsAccepted}
                                     style={styles.checkbox}
                                 />
-                                <Text style={styles.termsText}>
-                                    {t('accept')} <Text style={styles.termsLink}>{t('terms')}</Text>
-                                    {''} {t('and')} {''}
-                                    <Text style={styles.termsLink}>{t('conditions')}</Text>
-                                </Text>
+                                <TouchableOpacity onPress={() => navigation.navigate('TermsAndConditions')}>
+                                    <Text style={styles.termsText}>
+                                        {t('accept')} <Text style={styles.termsLink}>{t('terms')}</Text>
+                                        {''} {t('and')} {''}
+                                        <Text style={styles.termsLink}>{t('conditions')}</Text>
+                                    </Text>
+                                </TouchableOpacity>
                             </View>
                             <CustomButtonComponent title={t('next')}
                                                    onPress={() => handleNext()}

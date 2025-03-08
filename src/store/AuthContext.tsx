@@ -8,6 +8,7 @@ import * as Linking from "expo-linking";
 import { BASE_URL } from '@env';
 import {Convert, ConvertResponse} from "../models/convertModel";
 import {Currency} from "../models/currency";
+import TcsModel from "../models/tcsModel";
 
 
 interface AuthContextType {
@@ -30,6 +31,8 @@ interface AuthContextType {
     onSelectCurrency: any;
     fromCurrency: string;
     toCurrency: string;
+    terms: TcsModel[] | null;
+
 }
 
 // Définition des types pour les props du provider
@@ -225,7 +228,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     const currencyKeys = Object.keys(currencies);
     const [fromCurrency, setFromCurrency] = useState(userInfo?.currency ?? currencyKeys[164]); // Ex: "USD"
-    const [toCurrency, setToCurrency] = useState(currencyKeys[155])
+    const [toCurrency, setToCurrency] = useState(currencyKeys[155]);
+    const [terms, setTerms] = useState<TcsModel[] | null >(null);
 
     const onSelectCurrency = (currency: Currency, type: string) => {
         const currencyKeys = Object.keys(currency);
@@ -372,6 +376,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 setCurrencyData(currencies);
             } else {
                 console.log("Aucun utilisateur trouvé.");
+                fetchTcs().then(r => console.info('load terme & conditions'));
             }
         } catch (e) {
             console.log(`isLogged in error ${e}`);
@@ -773,11 +778,35 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
     };
 
+    const fetchTcs = async (): Promise<void> => {
+        const url = `${BASE_URL}/tcs/latest`;
+        console.log(url);
+        setIsLoading(true);
+        try {
+            const response = await axios.get<ApiResponse<TcsModel[]>>(url, {
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+            });
+            const apiResponse: ApiResponse<TcsModel[]> = response.data;
+
+            if (apiResponse.success && Array.isArray(apiResponse.data)) {
+                setTerms(apiResponse.data);
+            }
+
+        } catch (error: any) {
+            console.log('Erreur lors de la récupération des terms & conditions:', error);
+            throw new Error(error.message);
+        }finally {
+            setIsLoading(false);
+        }
+    };
+
     return (
         <AuthContext.Provider value={{ login, logout, isLoading, userToken, userInfo, register, otpVerify, resendOtp,
             changePassword, forgotPassword, updateDocuments, googleAuth, facebookAuth,
             getConvertCurrency, isLoadingConvertCurrency, currencyData, onSelectCurrency,
-            fromCurrency, toCurrency
+            fromCurrency, toCurrency, terms
         }}>
             {children}
         </AuthContext.Provider>

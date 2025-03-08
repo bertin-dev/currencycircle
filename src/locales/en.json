@@ -130,5 +130,9 @@
   "notifications": "Notifications",
   "settings": "Settings",
   "please_accept_the_terms_conditions": "Please accept the Terms & Conditions",
-  "general_conditions": "General Conditions"
+  "general_conditions": "General Conditions",
+  "no_terms_available": "No terms available",
+  "version": "Version",
+  "updated": "updated",
+  "title_terms_conditions": "Terms & Conditions"
 }

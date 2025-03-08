@@ -9,6 +9,7 @@ import ForgotPasswordScreen from "../screens/ForgotPasswordScreen";
 import ChangePasswordScreen from "../screens/ChangePasswordScreen";
 import PreviewOtpCheckingScreen from "../screens/PreviewOtpCheckingScreen";
 import YourVerifiedScreen from "../screens/YourVerifiedScreen";
+import TermsAndConditionsScreen from "../screens/TermsAndConditionsScreen";
 
 export type AppStackParamList = {
     Onboarding: undefined;
@@ -20,6 +21,7 @@ export type AppStackParamList = {
     ChangePassword: undefined;
     PreviewOtpChecking: undefined;
     YourVerified: undefined;
+    TermsAndConditions: undefined;
 };
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -62,6 +64,11 @@ const AppStack: React.FC = () => {
             <Stack.Screen
                 name="YourVerified"
                 component={YourVerifiedScreen}
+            />
+            <Stack.Screen
+                name="TermsAndConditions"
+                options={{ title: 'Terms & Conditions' }}
+                component={TermsAndConditionsScreen}
             />
         </Stack.Navigator>
     );
