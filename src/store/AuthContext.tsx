@@ -9,6 +9,7 @@ import { BASE_URL } from '@env';
 import {Convert, ConvertResponse} from "../models/convertModel";
 import {Currency} from "../models/currency";
 import TcsModel from "../models/tcsModel";
+import {Offer} from "../models/offerModel";
 
 
 interface AuthContextType {
@@ -32,6 +33,24 @@ interface AuthContextType {
     fromCurrency: string;
     toCurrency: string;
     terms: TcsModel[] | null;
+    offers: Offer[];
+    createOffer: (offerData: Omit<Offer, 'id' | 'createdAt' | 'status'>) => Promise<void>;
+    fetchOffers: () => Promise<void>;
+    fetchMatchedTradesAndDiscussions: () => Promise<void>;
+    conversionData: {
+        fromCurrency: string;
+        toCurrency: string;
+        fromAmount: number;
+        rate?: number;
+        toAmount: string;
+    } | null;
+    setConversionData: (data: {
+        fromCurrency: string;
+        toCurrency: string;
+        fromAmount: number;
+        rate?: number;
+        toAmount: string;
+    }) => void;
 
 }
 
@@ -230,6 +249,45 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const [fromCurrency, setFromCurrency] = useState(userInfo?.currency ?? currencyKeys[164]); // Ex: "USD"
     const [toCurrency, setToCurrency] = useState(currencyKeys[155]);
     const [terms, setTerms] = useState<TcsModel[] | null >(null);
+    //const [offers, setOffers] = useState<Offer[]>([]);
+
+    const [conversionData, setConversionData] = useState<AuthContextType["conversionData"]>(null);
+
+    // Dans AuthContext.tsx
+    const [offers, setOffers] = useState<Offer[]>([
+        {
+        id: 'mock1',
+        from: 'USD',
+        to: 'XAF',
+        fromAmount: 1200,
+        toAmount: 792000,
+        rate: 660,
+        status: 'matched',
+        createdAt: new Date(),
+        matchesCount: 3,
+        matchedUsers: [{
+            id: 'user1',
+            name: 'Tikston',
+            avatar: 'https://randomuser.me/api/portraits/men/1.jpg',
+            location: "Yaounde",
+            completedTrades: 15,
+            averageCompletionTime: '24h',
+            rating: 5
+        }]
+    },
+        {
+            id: 'mock2',
+            from: 'USD',
+            to: 'XAF',
+            fromAmount: 1200,
+            toAmount: 792000,
+            rate: 560,
+            status: 'pending',
+            createdAt: new Date(),
+            matchesCount: 0,
+            matchedUsers: []
+        },
+    ]);
 
     const onSelectCurrency = (currency: Currency, type: string) => {
         const currencyKeys = Object.keys(currency);
@@ -802,11 +860,69 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
     };
 
+    const createOffer = async (offerData: Omit<Offer, 'id' | 'createdAt' | 'status'>) => {
+        const header = {
+            headers: {
+                Token: userToken,
+                'Content-Type': 'application/json',
+            },
+        };
+        try {
+            const response = await axios.post(`${BASE_URL}/offer/new`, offerData, header);
+            setOffers(prev => [...prev, {
+                ...response.data,
+                createdAt: new Date(response.data.createdAt)
+            }]);
+        } catch (error) {
+            // Gestion d'erreur
+            console.error('Error post offer:', error);
+        }
+    };
+
+    const fetchOffers = async () => {
+        const header = {
+            headers: {
+                Token: userToken,
+                'Content-Type': 'application/json',
+            },
+        };
+        try {
+            const response = await axios.get(`${BASE_URL}/offer/details`, header);
+            setOffers(response.data.map((offer: Offer) => ({
+                ...offer,
+                createdAt: new Date(offer.createdAt)
+            })));
+        } catch (error) {
+            // Gestion d'erreur
+            console.error('Error fetching offers:', error);
+        }
+    };
+
+    // AuthContext.tsx
+    const fetchMatchedTradesAndDiscussions = async () => {
+        const header = {
+            headers: {
+                Token: userToken,
+                'Content-Type': 'application/json',
+            },
+        };
+        try {
+            const response = await axios.get(`${BASE_URL}/trade`, header);
+            setOffers(response.data.map((offer: Offer) => ({
+                ...offer,
+                createdAt: new Date(offer.createdAt),
+                matchedUsers: offer.matchedUsers
+            })));
+        } catch (error) {
+            console.error('Error fetching matched trades:', error);
+        }
+    };
+
     return (
         <AuthContext.Provider value={{ login, logout, isLoading, userToken, userInfo, register, otpVerify, resendOtp,
             changePassword, forgotPassword, updateDocuments, googleAuth, facebookAuth,
             getConvertCurrency, isLoadingConvertCurrency, currencyData, onSelectCurrency,
-            fromCurrency, toCurrency, terms
+            fromCurrency, toCurrency, terms, offers, createOffer, fetchOffers, conversionData, setConversionData, fetchMatchedTradesAndDiscussions
         }}>
             {children}
         </AuthContext.Provider>

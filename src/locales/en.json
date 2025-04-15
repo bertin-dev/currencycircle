@@ -134,5 +134,16 @@
   "no_terms_available": "No terms available",
   "version": "Version",
   "updated": "updated",
-  "title_terms_conditions": "Terms & Conditions"
+  "title_terms_conditions": "Terms & Conditions",
+  "average_completion_time": " hrs average completion time",
+  "cancelled_matches": " Cancelled matches",
+  "offer_created": "Offer created successfully!",
+  "invalid_amount": "Please enter a valid amount",
+  "offer_creation_failed": "Failed to create offer",
+  "trade_history": "Trade history",
+  "completed": "Completed",
+  "cancelled": "Cancelled",
+  "leave_review": "Leave review",
+  "rate_your_swap": "Rate your swap",
+  "please_select_one_or_more_issues_submit_rating": "Please select one or more issues to submit a rating"
 }

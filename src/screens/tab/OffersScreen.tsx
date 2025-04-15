@@ -1,452 +1,652 @@
-import React, {useEffect, useRef, useState} from 'react';
-import {View, Text, StyleSheet, Image, TouchableOpacity, FlatList, Animated, ScrollView} from 'react-native';
-import colors from "../../styles/colors";
-import {responsiveSize} from "../../utils/responsiveSize";
-import HeaderWithMenuButtonComponent from "../../components/HeaderWithMenuButtonComponent";
+import React, {useEffect, useRef, useState} from "react";
+import {
+    Animated,
+    FlatList,
+    Image,
+    Pressable,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
+    StyleSheet
+} from "react-native";
+import axios from "axios";
+import {useNavigation} from "@react-navigation/native";
 import {useTranslation} from "react-i18next";
-import {useCustomFonts} from "../../hooks/useCustomFonts";
-import { Feather, MaterialIcons } from "@expo/vector-icons";
+import Toast from "react-native-toast-message";
+import BottomSheet from "@gorhom/bottom-sheet";
+import {MaterialIcons, Feather} from "@expo/vector-icons";
 import StarRating from "react-native-star-rating-widget";
-import BottomSheet from '@gorhom/bottom-sheet';
-import TradeBottomSheetComponent from "../../components/TradeBottomSheetComponent";
-import {Pressable} from "react-native-gesture-handler";
+import ShimmerPlaceHolder from "react-native-shimmer-placeholder";
+import {LinearGradient} from 'expo-linear-gradient';
+import HeaderWithMenuButtonComponent from "../../components/HeaderWithMenuButtonComponent";
+//import TradeBottomSheetComponent from "../../components/TradeBottomSheetComponent";
+import colors from "../../styles/colors";
 import {useAuthContext} from "../../store/AuthContext";
-import ShimmerPlaceHolder from 'react-native-shimmer-placeholder';
-import LinearGradient from 'expo-linear-gradient';
+import {responsiveSize} from "../../utils/responsiveSize";
+import {DisplayOffer} from "../../models/displayOfferModel";
+import {Offer} from "../../models/offerModel";
 
-
-interface Trade {
-    id: string;
-    date: string;
-    from: string;
-    fromCurrency: string;
-    to: string;
-    toCurrency: string;
-    rate: string;
-    matches: number;
-    user: string;
-    location: string;
-    completedTrades: number;
-}
+const transformOffers = (offersData: Offer[]): DisplayOffer[] =>
+    offersData.map((offer) => ({
+        id: offer.id,
+        status: offer.status,
+        fromAmount: offer.fromAmount,
+        fromCurrency: offer.from,
+        toAmount: offer.toAmount,
+        toCurrency: offer.to,
+        rate: offer.rate ?? 0,
+        createdAt: offer.createdAt.toISOString(),
+        date: offer.createdAt.toLocaleDateString(),
+        matches: offer.matchesCount ?? 0,
+    }));
 
 const OffersScreen = () => {
+    const navigation = useNavigation();
     const {t} = useTranslation();
-    const fontsLoaded = useCustomFonts();
-    const [selectedTab, setSelectedTab] = useState('1');
-    const { userInfo } = useAuthContext();
+    const fontsLoaded = true; // Remplace useCustomFonts() si nécessaire
+    const [selectedTab, setSelectedTab] = useState("1");
 
+    // Données du contexte pour les offres (my offers) et création d'offre
+    const {userInfo, createOffer, offers, fetchOffers, conversionData, fetchMatchedTradesAndDiscussions} = useAuthContext();
+
+    // États locaux pour l'animation du profil
     const [expanded, setExpanded] = useState(false);
-    const [rating] = useState(5);
-    const animation = useRef(new Animated.Value(0)).current; // Valeur animée
-    // Interpolation pour l'animation de hauteur
+    const animation = useRef(new Animated.Value(0)).current;
     const heightAnimation = animation.interpolate({
         inputRange: [0, 1],
-        outputRange: [0, 110], // Ajuste la hauteur selon ton besoin
+        outputRange: [0, 110],
     });
 
-    const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+    // Pour la confirmation d'une offre dans le BottomSheet
+    const [selectedOffer, setSelectedOffer] = useState<DisplayOffer | null>(null);
     const sheetRef = useRef<BottomSheet>(null);
-    const [confirmedTrades, setConfirmedTrades] = useState<{ [key: string]: boolean }>({});
+    const [confirmedOffers, setConfirmedOffers] = useState<{ [key: string]: boolean }>({});
 
-    // Etat pour simuler le chargement et les données réelles
+    // Loading général (pour les offres et trades)
     const [loading, setLoading] = useState(true);
-    const [offers, setOffers] = useState<any[]>([]);
 
+    // État pour stocker les trades (échanges et discussions)
+    //const [trades, setTrades] = useState<Offer[]>([]);
+
+    // Données des onglets
     const tabData = [
-        { id: '1', title: t('my_offers') },
-        { id: '2', title: t('matched_rades') },
-        { id: '3', title: t('in_discussion') },
+        {id: "1", title: t("my_offers")},
+        {id: "2", title: t("matched_trades")},
+        {id: "3", title: t("in_discussion")},
     ];
 
-    /*const offersData = [
-        { id: '1', date: '06/04/2023', from: '1200', fromCurrency: 'USD', to: '792,000', toCurrency: 'XAF', rate: '1 USD = 660 XAF', matches: 3 },
-        { id: '2', date: '02/04/2023', from: '1,000', fromCurrency: 'USD', to: '649,000', toCurrency: 'XAF', rate: '1 USD = 649 XAF', matches: 0 },
-        { id: '3', date: '06/04/2023', from: '500', fromCurrency: 'GBP', to: '365,000', toCurrency: 'XAF', rate: '1 GBP = 730 XAF', matches: 7 },
-    ];*/
-    const offersData: any[] = [];
-    const matchedTradesData: Trade[] = [
-        { id: '1', date: '06/04/2023', from: '1200', fromCurrency: 'USD', to: '792,000', toCurrency: 'XAF', rate: '1 USD = 660 XAF', matches: 3, user: "Tiksfon", location: "London, UK", completedTrades: 3 },
-        { id: '2', date: '02/04/2023', from: '1,000', fromCurrency: 'USD', to: '649,000', toCurrency: 'XAF', rate: '1 USD = 649 XAF', matches: 0, user: "Matthew", location: "New York, USA", completedTrades: 6 },
-    ];
-    const inDiscussionData = [
-        { id: '1', date: '06/04/2023', from: '1200', fromCurrency: 'USD', to: '792,000', toCurrency: 'XAF', rate: '1 USD = 660 XAF', matches: 3 },
-    ];
-
-    // Animation de déploiement / repliage
+    // -----------------------
+    // Fonctions d'animation et d'ouverture du BottomSheet
+    // -----------------------
     const toggleExpand = () => {
         Animated.timing(animation, {
             toValue: expanded ? 0 : 1,
-            duration: 300, // Durée en ms
+            duration: 300,
             useNativeDriver: false,
         }).start();
         setExpanded(!expanded);
     };
 
-    const openBottomSheet = (trade: any) => {
-        setSelectedTrade(trade);
-        sheetRef.current?.expand(); // Ouvre le BottomSheet
+    const openBottomSheet = (offer: DisplayOffer) => {
+        setSelectedOffer(offer);
+        sheetRef.current?.expand();
     };
 
-    const handleConfirmTrade = () => {
-        if (selectedTrade) {
-            setConfirmedTrades((prev) => ({ ...prev, [selectedTrade.id]: true }));
+    const handleConfirmOffer = () => {
+        if (selectedOffer) {
+            setConfirmedOffers((prev) => ({...prev, [selectedOffer.id]: true}));
             sheetRef.current?.close();
         }
     };
 
-    const handleDeclineTrade = (tradeId: string) => {
-        setConfirmedTrades((prev) => ({ ...prev, [tradeId]: false }));
+    const handleDeclineOffer = (offerId: string) => {
+        setConfirmedOffers((prev) => ({...prev, [offerId]: false}));
     };
 
-    const TradeOfferItem = ({ offer }: { offer: any }) => {
+
+    // Affichage d'une offre (onglet "my offers")
+    const TradeOfferItem = ({offer}: { offer: DisplayOffer }) => {
         return (
             <View style={styles.cardOffer}>
                 <View style={styles.headerOffer}>
                     <Text style={styles.date}>{offer.date}</Text>
                     <Text style={styles.rate}>{offer.rate}</Text>
-                    <Text style={styles.matchesLabel}>{t('matches')}</Text>
+                    <Text style={styles.matchesLabel}>{t("matches")}</Text>
                 </View>
-
                 <View style={styles.bodyOffer}>
                     <View style={styles.itemCenter}>
                         <Text style={styles.currency}>{offer.fromCurrency}</Text>
-                        <Text style={styles.currencyValue}>{offer.from}</Text>
+                        <Text style={styles.currencyValue}>{offer.fromAmount.toFixed(2)}</Text>
                     </View>
-                    <Image source={require('../../../assets/images/icon-transfer.png')} style={styles.arrow}/>
+                    <Image
+                        source={require("../../../assets/images/icon-transfer.png")}
+                        style={styles.arrow}
+                    />
                     <View style={styles.itemCenter}>
                         <Text style={styles.currency}>{offer.toCurrency}</Text>
-                        <Text style={styles.currencyValue}>{offer.to}</Text>
+                        <Text style={styles.currencyValue}>{offer.toAmount.toFixed(2)}</Text>
                     </View>
-                    <View style={[styles.matchesCircle, offer.matches === 0 && styles.matchesZero]}>
+                    <View
+                        style={[
+                            styles.matchesCircle,
+                            offer.matches === 0 && styles.matchesZero,
+                        ]}
+                    >
                         <Text style={styles.matchesText}>{offer.matches}</Text>
                     </View>
                 </View>
             </View>
         );
     };
-    const MatchedTradesItem = ({ matchedTrades } : {matchedTrades: any}) => {
+
+    // Affichage d'une offre "matched" (onglet "matched trades")
+    const MatchedTradesItem = ({offer}: { offer: DisplayOffer }) => {
         return (
-            <Pressable onPress={() => openBottomSheet(matchedTrades)}
-                              disabled={confirmedTrades[matchedTrades.id]}
-                              style={[styles.cardOffer, confirmedTrades[matchedTrades.id] ? styles.confirmedTrade : null]}>
-                <View style={[confirmedTrades[matchedTrades.id] ? {paddingHorizontal: 15,} : null]}>
+            <Pressable
+                onPress={() => openBottomSheet(offer)}
+                disabled={confirmedOffers[offer.id]}
+                style={[
+                    styles.cardOffer,
+                    confirmedOffers[offer.id] ? styles.confirmedTrade : null,
+                ]}
+            >
+                <View style={confirmedOffers[offer.id] ? {paddingHorizontal: 15} : {}}>
                     <View style={styles.headerOffer}>
-                        <Text style={styles.date}>{matchedTrades.date}</Text>
-                        <Text style={styles.rate}>{matchedTrades.rate}</Text>
+                        <Text style={styles.date}>{offer.date}</Text>
+                        <Text style={styles.rate}>
+                            {`1 ${offer.fromCurrency} = ${offer.rate.toFixed(4)} ${offer.toCurrency}`}
+                        </Text>
                         <Text></Text>
                     </View>
-
                     <View style={styles.bodyOffer}>
                         <View style={styles.itemCenter}>
-                            <Text style={styles.currency}>{matchedTrades.fromCurrency}</Text>
-                            <Text style={styles.currencyValue}>{matchedTrades.from}</Text>
+                            <Text style={styles.currency}>{offer.fromCurrency}</Text>
+                            <Text style={styles.currencyValue}>
+                                {offer.fromAmount.toFixed(2)}
+                            </Text>
                         </View>
-                        <Image source={require('../../../assets/images/icon-transfer.png')} style={styles.arrow}/>
+                        <Image
+                            source={require("../../../assets/images/icon-transfer.png")}
+                            style={styles.arrow}
+                        />
                         <View style={styles.itemCenter}>
-                            <Text style={styles.currency}>{matchedTrades.toCurrency}</Text>
-                            <Text style={styles.currencyValue}>{matchedTrades.to}</Text>
+                            <Text style={styles.currency}>{offer.toCurrency}</Text>
+                            <Text style={styles.currencyValue}>
+                                {offer.toAmount.toFixed(2)}
+                            </Text>
                         </View>
                         <View style={styles.itemCenter}>
                             <Image
-                                source={{ uri: "https://randomuser.me/api/portraits/women/5.jpg" }}
+                                source={{uri: "https://randomuser.me/api/portraits/women/5.jpg"}}
                                 style={styles.avatar}
                             />
                             <Text style={styles.profileName}>Ateking12</Text>
                         </View>
                     </View>
                     <View style={styles.contentItems}>
-                        <View style={[styles.rowItem, styles.paddingBottomInit ]}>
-                            <MaterialIcons name="location-on" size={14} color={colors.primary} />
-                            <Text style={[styles.location, styles.fontsizeTen]}> London, United Kingdom</Text>
+                        <View style={[styles.rowItem, styles.paddingBottomInit]}>
+                            <MaterialIcons name="location-on" size={14} color={colors.primary}/>
+                            <Text style={[styles.location, styles.fontsizeTen]}>
+                                {userInfo?.city || "London, United Kingdom"}
+                            </Text>
                         </View>
                         <StarRating
-                            rating={rating}
+                            rating={userInfo?.rating || 5}
                             starSize={12}
                             color={colors.yellowRating}
-                            onChange={() => {}}
-                            starStyle={{ marginHorizontal: 1 }}/>
+                            onChange={() => {
+                            }}
+                            starStyle={{marginHorizontal: 1}}
+                        />
                     </View>
                     <View style={styles.contentItems}>
-                        <View style={[styles.rowItem, styles.paddingBottomInit ]}>
-                            <MaterialIcons name="lock" size={14} color={colors.primary} />
-                            <Text style={[styles.location, styles.fontsizeTen]}> 15 Completed trades</Text>
-                        </View>
-                        <View style={[styles.rowItem, styles.paddingBottomInit ]}>
-                            <Image source={require('../../../assets/images/bxs_time.png')} style={[styles.icon, {width: 12, height: 12}]}/>
-                            <Text style={[styles.location, styles.fontsizeTen]}> 24 hrs average completion time</Text>
+                        <View style={[styles.rowItem, styles.paddingBottomInit]}>
+                            <MaterialIcons name="lock" size={14} color={colors.primary}/>
+                            <Text style={[styles.location, styles.fontsizeTen]}>
+                                {userInfo?.completedTrades || 15} Completed trades
+                            </Text>
                         </View>
                     </View>
                 </View>
-                {confirmedTrades[matchedTrades.id] && (
+                {confirmedOffers[offer.id] && (
                     <View style={styles.actionButtons}>
-                        <TouchableOpacity style={[styles.acceptButtonOrDecline, {borderBottomLeftRadius: 12,}]}><Text style={styles.txtAcceptOrDecline}>✓ Accept</Text></TouchableOpacity>
-                        <TouchableOpacity style={[styles.acceptButtonOrDecline, styles.declineBgColor]} onPress={() => handleDeclineTrade(matchedTrades.id)}><Text style={[styles.txtAcceptOrDecline, styles.txtColorDecline]}>✗ Decline</Text></TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.acceptButtonOrDecline, {borderBottomLeftRadius: 12}]}
+                        >
+                            <Text style={styles.txtAcceptOrDecline}>✓ Accept</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.acceptButtonOrDecline, styles.declineBgColor]}
+                            onPress={() => handleDeclineOffer(offer.id)}
+                        >
+                            <Text style={[styles.txtAcceptOrDecline, styles.txtColorDecline]}>
+                                ✗ Decline
+                            </Text>
+                        </TouchableOpacity>
                     </View>
                 )}
             </Pressable>
         );
     };
-    const InDiscussionItem = ({ discussion } : {discussion: any}) => {
+
+    // Affichage d'une discussion
+    const InDiscussionItem = ({offer}: { offer: DisplayOffer }) => {
         return (
             <View style={styles.cardOffer}>
                 <View style={styles.headerOffer}>
-                    <Text style={styles.date}>{discussion.date}</Text>
-                    <Text style={styles.rate}>{discussion.rate}</Text>
-                    <MaterialIcons name="email" size={24} color={colors.primary} />
+                    <Text style={styles.date}>
+                        {offer.date}
+                    </Text>
+                    <Text style={styles.rate}>
+                        {`1 ${offer.fromCurrency} = ${offer.rate.toFixed(4)} ${offer.toCurrency}`}
+                    </Text>
+                    <MaterialIcons
+                        name="email"
+                        size={24}
+                        color={colors.primary}
+                    />
                 </View>
-
-
                 <View style={styles.bodyOffer}>
-                    <View style={[styles.itemCenter, {flexDirection: 'row'}]}>
+                    <View style={[styles.itemCenter, {flexDirection: "row"}]}>
                         <View style={{paddingRight: 10}}>
                             <Image
-                                source={{ uri: "https://randomuser.me/api/portraits/women/2.jpg" }}
-                                style={styles.avatar}/>
+                                source={{
+                                    uri: "https://randomuser.me/api/portraits/women/2.jpg",
+                                }}
+                                style={styles.avatar}
+                            />
                             <Text style={styles.profileName}>Ateking12</Text>
                         </View>
                         <View>
                             <StarRating
-                                rating={rating}
+                                rating={userInfo?.rating || 5}
                                 starSize={12}
                                 color={colors.yellowRating}
-                                onChange={() => {}}
-                                starStyle={{ marginHorizontal: 1, paddingBottom: 5 }}/>
-                            <View style={[styles.rowItem, styles.paddingBottomInit,]}>
-                                <MaterialIcons name="location-on" size={14} color={colors.primary} />
-                                <Text style={[styles.location, styles.fontsizeTen]}> New York, USA</Text>
+                                onChange={() => {
+                                }}
+                                starStyle={{marginHorizontal: 1, paddingBottom: 5}}
+                            />
+                            <View style={[styles.rowItem, styles.paddingBottomInit]}>
+                                <MaterialIcons
+                                    name="location-on"
+                                    size={14}
+                                    color={colors.primary}
+                                />
+                                <Text style={[styles.location, styles.fontsizeTen]}>
+                                    {" "}
+                                    {userInfo?.city || "New York, USA"}
+                                </Text>
                             </View>
                         </View>
                     </View>
                     <View>
-                        <View style={[styles.rowItem, styles.paddingBottomInit, { justifyContent: 'flex-end', paddingBottom: 5} ]}>
-                            <MaterialIcons name="lock" size={14} color={colors.primary} />
-                            <Text style={[styles.location, styles.fontsizeTen]}> 3 Completed trades</Text>
+                        <View
+                            style={[
+                                styles.rowItem,
+                                styles.paddingBottomInit,
+                                {justifyContent: "flex-end", paddingBottom: 5},
+                            ]}
+                        >
+                            <MaterialIcons
+                                name="lock"
+                                size={14}
+                                color={colors.primary}
+                            />
+                            <Text style={[styles.location, styles.fontsizeTen]}>
+                                {" "}
+                                {Number(userInfo?.completedTrades) || 3} Completed trades
+                            </Text>
                         </View>
-                        <View style={[styles.rowItem, styles.paddingBottomInit ]}>
-                            <Image source={require('../../../assets/images/bxs_time.png')} style={[styles.icon, {width: 12, height: 12}]}/>
-                            <Text style={[styles.location, styles.fontsizeTen]}> 8 hrs avg completion</Text>
+                        <View style={[styles.rowItem, styles.paddingBottomInit]}>
+                            <Image
+                                source={require("../../../assets/images/bxs_time.png")}
+                                style={[styles.icon, {width: 12, height: 12}]}
+                            />
+                            <Text style={[styles.location, styles.fontsizeTen]}>
+                                {" "}
+                                8 hrs avg completion
+                            </Text>
                         </View>
                     </View>
                 </View>
-
                 <View style={[styles.bodyOffer, styles.exchangeContainer]}>
                     <View style={styles.itemCenter}>
-                        <Text style={styles.currency}>{discussion.fromCurrency}</Text>
-                        <Text style={styles.currencyValue}>{discussion.from}</Text>
+                        <Text style={styles.currency}>{offer.fromCurrency}</Text>
+                        <Text style={styles.currencyValue}>
+                            {offer.fromAmount.toFixed(2)}
+                        </Text>
                     </View>
-                    <Image source={require('../../../assets/images/icon-transfer.png')} style={styles.arrow}/>
+                    <Image
+                        source={require("../../../assets/images/icon-transfer.png")}
+                        style={styles.arrow}
+                    />
                     <View style={styles.itemCenter}>
-                        <Text style={styles.currency}>{discussion.toCurrency}</Text>
-                        <Text style={styles.currencyValue}>{discussion.to}</Text>
+                        <Text style={styles.currency}>{offer.toCurrency}</Text>
+                        <Text style={styles.currencyValue}>
+                            {offer.toAmount.toFixed(2)}
+                        </Text>
                     </View>
                 </View>
-
-
+                {/* Deuxième échange dans la discussion (si besoin) */}
                 <View style={styles.bodyOffer}>
-                    <View style={[styles.itemCenter, {flexDirection: 'row'}]}>
+                    <View style={[styles.itemCenter, {flexDirection: "row"}]}>
                         <View style={{paddingRight: 10}}>
                             <Image
-                                source={{ uri: "https://randomuser.me/api/portraits/women/3.jpg" }}
-                                style={styles.avatar}/>
+                                source={{
+                                    uri: "https://randomuser.me/api/portraits/women/3.jpg",
+                                }}
+                                style={styles.avatar}
+                            />
                             <Text style={styles.profileName}>Ateking12</Text>
                         </View>
                         <View>
                             <StarRating
-                                rating={rating}
+                                rating={userInfo?.rating || 5}
                                 starSize={12}
                                 color={colors.yellowRating}
-                                onChange={() => {}}
-                                starStyle={{ marginHorizontal: 1, paddingBottom: 5 }}/>
-                            <View style={[styles.rowItem, styles.paddingBottomInit,]}>
-                                <MaterialIcons name="location-on" size={14} color={colors.primary} />
-                                <Text style={[styles.location, styles.fontsizeTen]}> New York, USA</Text>
+                                onChange={() => {
+                                }}
+                                starStyle={{marginHorizontal: 1, paddingBottom: 5}}
+                            />
+                            <View style={[styles.rowItem, styles.paddingBottomInit]}>
+                                <MaterialIcons
+                                    name="location-on"
+                                    size={14}
+                                    color={colors.primary}
+                                />
+                                <Text style={[styles.location, styles.fontsizeTen]}>
+                                    {" "}
+                                    {userInfo?.city || "New York, USA"}
+                                </Text>
                             </View>
                         </View>
                     </View>
                     <View>
-                        <View style={[styles.rowItem, styles.paddingBottomInit, { justifyContent: 'flex-end', paddingBottom: 5} ]}>
-                            <MaterialIcons name="lock" size={14} color={colors.primary} />
-                            <Text style={[styles.location, styles.fontsizeTen]}> 3 Completed trades</Text>
+                        <View
+                            style={[
+                                styles.rowItem,
+                                styles.paddingBottomInit,
+                                {justifyContent: "flex-end", paddingBottom: 5},
+                            ]}
+                        >
+                            <MaterialIcons
+                                name="lock"
+                                size={14}
+                                color={colors.primary}
+                            />
+                            <Text style={[styles.location, styles.fontsizeTen]}>
+                                {" "}
+                                {Number(userInfo?.completedTrades) || 3} Completed trades
+                            </Text>
                         </View>
-                        <View style={[styles.rowItem, styles.paddingBottomInit ]}>
-                            <Image source={require('../../../assets/images/bxs_time.png')} style={[styles.icon, {width: 12, height: 12}]}/>
-                            <Text style={[styles.location, styles.fontsizeTen]}> 8 hrs avg completion</Text>
+                        <View style={[styles.rowItem, styles.paddingBottomInit]}>
+                            <Image
+                                source={require("../../../assets/images/bxs_time.png")}
+                                style={[styles.icon, {width: 12, height: 12}]}
+                            />
+                            <Text style={[styles.location, styles.fontsizeTen]}>
+                                {" "}
+                                8 hrs avg completion
+                            </Text>
                         </View>
                     </View>
                 </View>
-
             </View>
         );
     };
 
-    // Composant shimmer imitant le design d'une offre
+    // Composant shimmer pour l'affichage pendant le chargement
     const ShimmerTradeOfferItem = () => {
         return (
             <View style={styles.cardOffer}>
                 <View style={styles.headerOffer}>
                     <ShimmerPlaceHolder
-                        LinearGradient={LinearGradient as any}
+                        LinearGradient={LinearGradient}
                         visible={false}
-                        duration={1000}
-                        style={[styles.date, { width: 50, height: 12 }]}
+                        duration={1500}
+                        style={[styles.date, {width: 50, height: 12}]}
                     />
                     <ShimmerPlaceHolder
-                        LinearGradient={LinearGradient as any}
+                        LinearGradient={LinearGradient}
                         visible={false}
                         duration={1000}
-                        style={[styles.rate, { width: 80, height: 12 }]}
+                        style={[styles.rate, {width: 80, height: 12}]}
                     />
                     <ShimmerPlaceHolder
-                        LinearGradient={LinearGradient as any}
+                        LinearGradient={LinearGradient}
                         visible={false}
                         duration={1000}
-                        style={[styles.matchesLabel, { width: 60, height: 12 }]}
+                        style={[styles.matchesLabel, {width: 60, height: 12}]}
                     />
                 </View>
                 <View style={styles.bodyOffer}>
                     <View style={styles.itemCenter}>
                         <ShimmerPlaceHolder
-                            LinearGradient={LinearGradient as any}
+                            LinearGradient={LinearGradient}
                             visible={false}
                             duration={1000}
-                            style={[styles.currency, { width: 30, height: 34, paddingBottom: 10 }]}
+                            style={[styles.currency, {width: 30, height: 34, paddingBottom: 10}]}
                         />
                         <ShimmerPlaceHolder
-                            LinearGradient={LinearGradient as any}
+                            LinearGradient={LinearGradient}
                             visible={false}
                             duration={1000}
-                            style={[styles.currencyValue, { width: 40, height: 14}]}
+                            style={[styles.currencyValue, {width: 40, height: 14}]}
                         />
                     </View>
                     <ShimmerPlaceHolder
-                        style={[styles.arrow, { width: 24, height: 24 }]}
+                        style={[styles.arrow, {width: 24, height: 24}]}
                     />
                     <View style={styles.itemCenter}>
                         <ShimmerPlaceHolder
-                            LinearGradient={LinearGradient as any}
+                            LinearGradient={LinearGradient}
                             visible={false}
                             duration={1000}
-                            style={[styles.currency, { width: 30, height: 34, paddingBottom: 10 }]}
+                            style={[styles.currency, {width: 30, height: 34, paddingBottom: 10}]}
                         />
                         <ShimmerPlaceHolder
-                            LinearGradient={LinearGradient as any}
+                            LinearGradient={LinearGradient}
                             visible={false}
                             duration={1000}
-                            style={[styles.currencyValue, { width: 40, height: 14 }]}
+                            style={[styles.currencyValue, {width: 40, height: 14}]}
                         />
                     </View>
                     <ShimmerPlaceHolder
-                        LinearGradient={LinearGradient as any}
+                        LinearGradient={LinearGradient}
                         visible={false}
                         duration={1000}
-                        style={[styles.matchesCircle, { width: 58, height: 58, borderRadius: 30 }]}
+                        style={[styles.matchesCircle, {width: 58, height: 58, borderRadius: 30}]}
                     />
                 </View>
             </View>
         );
     };
 
-
+    // Chargement des offres de l'utilisateur (onglet 1)
     useEffect(() => {
-        console.log("Selected Trade:", selectedTrade);
-    }, [selectedTrade]);
+        const loadOffers = async () => {
+            try {
+                setLoading(true);
+                await fetchOffers();
+            } catch (error) {
+                console.error(error);
+            } finally {
+                setLoading(false);
+            }
+        };
 
+        // Rafraîchissement à chaque fois que l'écran devient visible
+        const unsubscribe = navigation.addListener("focus", loadOffers);
+        loadOffers();
+        return unsubscribe;
+    }, [navigation, fetchOffers]);
+
+    // Chargement des trades (pour onglets 2 et 3)
     useEffect(() => {
-        // Simuler un appel API avec un délai
-        const timer = setTimeout(() => {
-            setOffers(offersData);
-            setLoading(false);
-        }, 2000);
-        return () => clearTimeout(timer);
-    }, []);
+        const loadTrades = async () => {
+            if (selectedTab === "2" || selectedTab === "3") {
+                try {
+                    setLoading(true);
+                    await fetchMatchedTradesAndDiscussions();
+                    // On suppose que la réponse est un tableau de Trade
+                    //setTrades(response.data);
+                } catch (error) {
+                    console.error("Error fetching trades:", error);
+                } finally {
+                    setLoading(false);
+                }
+            }
+        };
+        loadTrades();
+    }, [selectedTab]);
+
+
+    // Transformation des offres pour l'affichage
+    const transformedOffers = transformOffers(offers);
+    const myOffers = transformedOffers.filter((item) => item.status === "pending");
+
+    const transformedTrades = transformOffers(offers);
+    //const transformedTrades = transformOffers(trades);
+    const matchedTradesList = transformedTrades.filter((offer) => offer.status === "matched");
+    const inDiscussionList = transformedTrades.filter((offer) => offer.status === "in_discussion");
+
+
+    // Fonction de création d'offre à partir des données de conversion stockées dans le contexte
+    const handleCreateOffer = async () => {
+        if (!conversionData || conversionData.fromAmount <= 0) {
+            Toast.show({type: "error", text1: t("invalid_amount")});
+            return;
+        }
+        try {
+            await createOffer({
+                from: conversionData.fromCurrency,
+                to: conversionData.toCurrency,
+                fromAmount: conversionData.fromAmount,
+                toAmount: Number(conversionData.toAmount),
+                rate: conversionData.rate,
+                // status: "pending", // Statut par défaut
+                // createdAt: new Date().toISOString(),
+            });
+            Toast.show({
+                type: "success",
+                text1: t("offer_created"),
+                position: "bottom",
+            });
+            // Rafraîchir la liste après création
+            await fetchOffers();
+        } catch (error) {
+            Toast.show({
+                type: "error",
+                text1: t("offer_creation_failed"),
+                position: "bottom",
+            });
+        }
+    };
 
     if (!fontsLoaded) {
         return null;
     }
 
-    const handleAddOffer = () => {
-        console.log("Add Offer");
-    };
-
     return (
         <View style={styles.container}>
             {/* Header */}
-            <HeaderWithMenuButtonComponent
-                title={t('my_trades')}
-            />
+            <HeaderWithMenuButtonComponent title={t("my_trades")}/>
             <ScrollView contentContainerStyle={styles.containerScrollView}>
                 <View style={styles.containerDetail}>
                     {/* Profile Card */}
                     <View style={styles.containerProfileCard}>
                         <View style={styles.cardProfile}>
-                            {/* Header */}
                             <View style={styles.header}>
                                 <Image
-                                    source={{ uri: "https://randomuser.me/api/portraits/women/1.jpg" }}
+                                    source={{uri: "https://randomuser.me/api/portraits/women/1.jpg"}}
                                     style={styles.avatar}
                                 />
                                 <View style={styles.info}>
                                     <Text style={styles.name}>{userInfo?.name}</Text>
-                                    {/* Star Rating */}
                                     <StarRating
-                                        rating={rating}
+                                        rating={userInfo?.rating || 5}
                                         starSize={16}
                                         color={colors.yellowRating}
-                                        onChange={() => {}}
-                                        starStyle={{ marginHorizontal: 1 }}/>
+                                        onChange={() => {
+                                        }}
+                                        starStyle={{marginHorizontal: 1}}
+                                    />
                                 </View>
                                 <TouchableOpacity>
-                                    <Image source={require('../../../assets/images/edit.png')} style={styles.editIcon}/>
+                                    <Image
+                                        source={require("../../../assets/images/edit.png")}
+                                        style={styles.editIcon}
+                                    />
                                 </TouchableOpacity>
                             </View>
-
                             <View style={styles.userInfo}>
                                 <View style={styles.rowItem}>
-                                    <MaterialIcons name="location-on" size={18} color={colors.primary} />
-                                    <Text style={styles.location}> {userInfo?.country}, {userInfo?.city}</Text>
+                                    <MaterialIcons name="location-on" size={18} color={colors.primary}/>
+                                    <Text style={styles.location}>
+                                        {userInfo?.country}, {userInfo?.city}
+                                    </Text>
                                 </View>
                                 <View style={styles.rowItem}>
-                                    <Feather name="calendar" size={18} color={colors.primary} />
-                                    <Text style={styles.location}> {userInfo?.joinedAt}</Text>
+                                    <Feather name="calendar" size={18} color={colors.primary}/>
+                                    <Text style={styles.location}>{userInfo?.joinedAt}</Text>
                                 </View>
-
                                 <View style={styles.rowItem}>
-                                    <MaterialIcons name="lock" size={18} color={colors.primary} />
-                                    <Text style={styles.location}> 15 Completed trades</Text>
+                                    <MaterialIcons name="lock" size={18} color={colors.primary}/>
+                                    <Text style={styles.location}>
+                                        {userInfo?.completedTrades} Completed trades
+                                    </Text>
                                 </View>
                             </View>
-
-                            {/* Contenu étendu animé */}
-                            <Animated.View style={[styles.expandedContent, { height: heightAnimation }]}>
+                            <Animated.View style={[styles.expandedContent, {height: heightAnimation}]}>
                                 {expanded && (
                                     <>
                                         <View style={styles.rowItem}>
-                                            <Image source={require('../../../assets/images/mdi_heart.png')} style={styles.icon}/>
-                                            <Text style={styles.location}> {userInfo?.currency}</Text>
+                                            <Image
+                                                source={require("../../../assets/images/mdi_heart.png")}
+                                                style={styles.icon}
+                                            />
+                                            <Text style={styles.location}>
+                                                {userInfo?.favCurrencies ?? userInfo?.currency}
+                                            </Text>
                                         </View>
-
                                         <View style={styles.rowItem}>
-                                            <Image source={require('../../../assets/images/banking_change.png')} style={styles.icon}/>
-                                            <Text style={styles.location}> 3 Offers</Text>
+                                            <Image
+                                                source={require("../../../assets/images/banking_change.png")}
+                                                style={styles.icon}
+                                            />
+                                            <Text style={styles.location}>
+                                                {userInfo?.numOfOffers} {t("offers")}
+                                            </Text>
                                         </View>
-
                                         <View style={styles.rowItem}>
-                                            <Image source={require('../../../assets/images/bxs_time.png')} style={styles.icon}/>
-                                            <Text style={styles.location}> 24 hrs average completion time</Text>
+                                            <Image
+                                                source={require("../../../assets/images/bxs_time.png")}
+                                                style={styles.icon}
+                                            />
+                                            <Text style={styles.location}>
+                                                {userInfo?.averageCompletionTime} {t("average_completion_time")}
+                                            </Text>
                                         </View>
-
                                         <View style={styles.rowItem}>
-                                            <Image source={require('../../../assets/images/x.png')} style={styles.icon}/>
-                                            <Text style={styles.location}> 2 Cancelled matches</Text>
+                                            <Image
+                                                source={require("../../../assets/images/x.png")}
+                                                style={styles.icon}
+                                            />
+                                            <Text style={styles.location}>
+                                                {userInfo?.cancelledTrades} {t("cancelled_matches")}
+                                            </Text>
                                         </View>
                                     </>
                                 )}
                             </Animated.View>
                         </View>
-
-                        {/* Bouton Toggle dans la découpe */}
                         <TouchableOpacity style={styles.toggle} onPress={toggleExpand}>
-                            <MaterialIcons name={expanded ? "keyboard-arrow-up" : "keyboard-arrow-down"} size={24} color={colors.white} />
+                            <MaterialIcons
+                                name={expanded ? "keyboard-arrow-up" : "keyboard-arrow-down"}
+                                size={24}
+                                color={colors.white}
+                            />
                         </TouchableOpacity>
                     </View>
 
@@ -456,44 +656,83 @@ const OffersScreen = () => {
                             <Pressable
                                 key={tab.id}
                                 style={[styles.tab, selectedTab === tab.id && styles.activeTab]}
-                                onPress={() => setSelectedTab(tab.id)}>
-                                <Text style={[styles.tabText, selectedTab === tab.id && styles.activeTabText]}>{tab.title}</Text>
+                                onPress={() => setSelectedTab(tab.id)}
+                            >
+                                <Text style={[styles.tabText, selectedTab === tab.id && styles.activeTabText]}>
+                                    {tab.title}
+                                </Text>
                             </Pressable>
                         ))}
                     </View>
 
-                    {/* Offers List */}
-                    <FlatList
-                        data={ selectedTab === '1' ? (loading ? [1, 2, 3, 4] : offers) : (selectedTab === '2' ? matchedTradesData : inDiscussionData)}
-                        keyExtractor={(item) => loading ? item.toString() : item.id}
-                        renderItem={({ item }) =>
-                            selectedTab === '1' ? (loading ? <ShimmerTradeOfferItem /> : <TradeOfferItem offer={item}/> ) :
-                            (selectedTab === '2' ? <MatchedTradesItem matchedTrades={item}/>
-                                : <InDiscussionItem discussion={item}/>)}
-                        contentContainerStyle={styles.listContainer}
-                        ListEmptyComponent={
-                            <View style={styles.emptyList}>
-                                <Text style={[styles.textNoOffer, {paddingHorizontal: 45}]}>{t('you_have_no_offers_matched_trades_or_discussions')}</Text>
-                                <Image source={require('../../../assets/images/no_offer.png')} style={styles.emptyImage} />
-                                <View style={{flexDirection: 'row', marginVertical: 10}}>
-                                    <Text style={styles.textNoOffer}>{t('click_the')}  </Text>
-                                    <Pressable onPress={() => handleAddOffer()}>
-                                        <Image source={require('../../../assets/images/add_offer.png')} style={styles.addOfferImage} />
-                                    </Pressable>
-                                    <Text style={styles.textNoOffer}>  {t('Sign_to_create_an_offer')}</Text>
+                    {/* Affichage selon l'onglet */}
+                    {loading ? (
+                        <View>
+                            <ShimmerTradeOfferItem/>
+                            <ShimmerTradeOfferItem/>
+                            <ShimmerTradeOfferItem/>
+                            <ShimmerTradeOfferItem/>
+                        </View>
+                    ) : (
+                        <FlatList
+                            data={
+                                selectedTab === "1"
+                                    ? myOffers
+                                    : selectedTab === "2"
+                                        ? matchedTradesList
+                                        : inDiscussionList
+                            }
+                            keyExtractor={(item: DisplayOffer) => item.id}
+                            renderItem={({item}: { item: DisplayOffer }) =>
+                                selectedTab === "1" ? (
+                                    <TradeOfferItem offer={item}/>
+                                ) : selectedTab === "2" ? (
+                                    <MatchedTradesItem offer={item}/>
+                                ) : (
+                                    <InDiscussionItem offer={item}/>
+                                )
+                            }
+                            contentContainerStyle={styles.listContainer}
+                            ListEmptyComponent={
+                                <View style={styles.emptyList}>
+                                    <Text style={[styles.textNoOffer, {paddingHorizontal: 45}]}>
+                                        {t("you_have_no_offers_matched_trades_or_discussions")}
+                                    </Text>
+                                    <Image
+                                        source={require("../../../assets/images/no_offer.png")}
+                                        style={styles.emptyImage}
+                                    />
+                                    <View style={{flexDirection: "row", marginVertical: 10}}>
+                                        <Text style={styles.textNoOffer}>{t("click_the")} </Text>
+                                        <Pressable onPress={handleCreateOffer}>
+                                            <Image
+                                                source={require("../../../assets/images/add_offer.png")}
+                                                style={styles.addOfferImage}
+                                            />
+                                        </Pressable>
+                                        <Text style={styles.textNoOffer}> {t("Sign_to_create_an_offer")}</Text>
+                                    </View>
                                 </View>
-                            </View>
-                        }
-                        nestedScrollEnabled={true}
-                        scrollEnabled={false} // Désactiver le défilement de la FlatList
-                    />
-                    {/* BottomSheet */}
+                            }
+                            nestedScrollEnabled={true}
+                            scrollEnabled={false}
+                        />
+                    )}
                 </View>
             </ScrollView>
-            <TradeBottomSheetComponent trade={selectedTrade} sheetRef={sheetRef} handleConfirmTrade={handleConfirmTrade} />
+
+            {/*a déboquer pour utilisation*/}
+            {/*<TradeBottomSheetComponent
+                offer={selectedOffer}
+                sheetRef={sheetRef}
+                handleConfirmOffer={handleConfirmOffer}
+            />*/}
         </View>
     );
+
+
 };
+
 
 const styles = StyleSheet.create({
     container: {

@@ -133,5 +133,16 @@
   "no_terms_available": "Aucune condition disponible",
   "version": "Version",
   "updated": "updated",
-  "title_terms_conditions": "Conditions générales"
+  "title_terms_conditions": "Conditions générales",
+  "average_completion_time": " hrs de temps d'exécution moyen",
+  "cancelled_matches": " Correspondance annulé",
+  "offer_created": "Offre créée avec succès !",
+  "invalid_amount": "Veuillez saisir un montant valide",
+  "offer_creation_failed": "Échec de la création de l'offre",
+  "trade_history": "Historique transactions",
+  "completed": "Terminé",
+  "cancelled": "Annulé",
+  "leave_review": "Laisser un avis",
+  "rate_your_swap": "Évaluez votre swap",
+  "please_select_one_or_more_issues_submit_rating": "Veuillez sélectionner un ou plusieurs problèmes pour soumettre une note"
 }

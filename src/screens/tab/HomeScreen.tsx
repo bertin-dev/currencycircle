@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from "react";
+import React, {useEffect, useMemo, useState} from "react";
 import {
     View,
     Text,
@@ -10,13 +10,11 @@ import {
     ScrollView,
     ActivityIndicator
 } from "react-native";
-import {Picker} from "@react-native-picker/picker";
 import {Ionicons} from "@expo/vector-icons";
 import {useTranslation} from "react-i18next";
 import {useCustomFonts} from "../../hooks/useCustomFonts";
 import HeaderWithMenuButtonComponent from "../../components/HeaderWithMenuButtonComponent";
 import colors from "../../styles/colors";
-import {Currency} from "../../models/currency";
 import CountryFlag from "react-native-country-flag";
 import {useAuthContext} from "../../store/AuthContext";
 import Toast from "react-native-toast-message";
@@ -25,7 +23,7 @@ import CustomDropdown from "../../components/CustomDropdown";
 
 
 const HomeScreen = ({navigation}: { navigation: any }) => {
-    const {getConvertCurrency, isLoadingConvertCurrency, currencyData, fromCurrency, toCurrency} = useAuthContext();
+    const {getConvertCurrency, isLoadingConvertCurrency, currencyData, fromCurrency, toCurrency, setConversionData} = useAuthContext();
     const [amount, setAmount] = useState("0");
     const [exchangeRate, setExchangeRate] = useState(currencyData[fromCurrency] / currencyData[toCurrency]);
     const [modalVisible, setModalVisible] = useState(false);
@@ -33,6 +31,13 @@ const HomeScreen = ({navigation}: { navigation: any }) => {
     const [tempAmount, setTempAmount] = useState(amount.toString());
     const [modalAmountVisible, setModalAmountVisible] = useState(false);
     const convertedAmount = (parseFloat(amount) * exchangeRate).toLocaleString();
+    // const convertedAmount = useMemo(() => {
+    //     const numericAmount = parseFloat(amount) || 0;
+    //     return (numericAmount * exchangeRate).toLocaleString(undefined, {
+    //         minimumFractionDigits: 2,
+    //         maximumFractionDigits: 4
+    //     });
+    // }, [amount, exchangeRate]);
     const {t} = useTranslation();
     const fontsLoaded = useCustomFonts();
 
@@ -41,6 +46,13 @@ const HomeScreen = ({navigation}: { navigation: any }) => {
             const response = await getConvertCurrency(convert);
             if (response.success && Object.keys(response.data!).length !== 0) {
                 setExchangeRate(response.data?.rate!);
+                setConversionData({
+                    fromCurrency,
+                    toCurrency,
+                    fromAmount: parseFloat(amount),
+                    rate: response.data?.rate,
+                    toAmount: convertedAmount,
+                });
                 Toast.show({
                     type: 'success',
                     text1: t('convert_success'),
@@ -82,7 +94,7 @@ const HomeScreen = ({navigation}: { navigation: any }) => {
     const handleSelectCurrency = (currencyType: string) => {
         navigation.navigate('CurrencySelectorBase', {
             type: currencyType
-        })
+        });
     };
 
     if (!fontsLoaded) {
@@ -104,15 +116,6 @@ const HomeScreen = ({navigation}: { navigation: any }) => {
                         <Text style={styles.label}>{t('i_have')}</Text>
                         <View style={styles.inputContainer}>
                             <CountryFlag isoCode={fromCurrency.slice(0, 2)} size={20} style={styles.flag}/>
-                            {/*<Picker
-                                selectedValue={fromCurrency}
-                                style={styles.picker}
-                                dropdownIconColor={colors.white}
-                                onValueChange={(itemValue) => setFromCurrency(itemValue)}>
-                                {currencyKeys.map((currency) => (
-                                    <Picker.Item key={currency} label={currency} value={currency}/>
-                                ))}
-                            </Picker>*/}
                             <CustomDropdown
                                 selectedValue={fromCurrency}
                                 onPress={() => handleSelectCurrency("fromCurrency")}
@@ -144,15 +147,6 @@ const HomeScreen = ({navigation}: { navigation: any }) => {
                         <Text style={styles.label}>{t('i_want')}</Text>
                         <View style={styles.inputContainer}>
                             <CountryFlag isoCode={toCurrency.slice(0, 2)} size={20} style={styles.flag}/>
-                            {/*<Picker
-                                selectedValue={toCurrency}
-                                style={styles.picker}
-                                dropdownIconColor={colors.white}
-                                onValueChange={(itemValue) => setToCurrency(itemValue)}>
-                                {currencyKeys.map((currency) => (
-                                    <Picker.Item key={currency} label={currency} value={currency}/>
-                                ))}
-                            </Picker>*/}
                             <CustomDropdown
                                 selectedValue={toCurrency}
                                 onPress={() => handleSelectCurrency("toCurrency")}
@@ -214,6 +208,12 @@ const HomeScreen = ({navigation}: { navigation: any }) => {
                                     style={[styles.buttonContainer, {marginRight: 5}]}
                                     onPress={() => {
                                         setAmount(tempAmount || "0");
+                                        // const numericValue = parseFloat(tempAmount);
+                                        // if (!isNaN(numericValue) && numericValue >= 0) {
+                                        //     setAmount(tempAmount);
+                                        // } else {
+                                        //     setAmount("0");
+                                        // }
                                         setModalAmountVisible(false);
                                     }}>
                                     <Text style={[styles.buttonTextStyle, {color: colors.white}]}>{t('validate')}</Text>
@@ -244,6 +244,12 @@ const HomeScreen = ({navigation}: { navigation: any }) => {
                                     style={[styles.buttonContainer, {marginRight: 5}]}
                                     onPress={() => {
                                         setExchangeRate(parseFloat(tempRate) || exchangeRate);
+                                        // const numericValueExchangeRate = parseFloat(tempRate);
+                                        // if (!isNaN(numericValueExchangeRate) && numericValueExchangeRate >= 0) {
+                                        //     setExchangeRate(numericValueExchangeRate);
+                                        // } else {
+                                        //     setExchangeRate(exchangeRate);
+                                        // }
                                         setModalVisible(false);
                                     }}>
                                     <Text style={[styles.buttonTextStyle, {color: colors.white}]}>{t('edit')}</Text>

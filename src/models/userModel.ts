@@ -166,4 +166,36 @@ export interface User {
      * @type {any | undefined}
      */
     avatar?: any;
+
+    /**
+     * Number of completed trades.
+     * @type {string | undefined}
+     */
+    completedTrades?: string;
+
+    /**
+     * Number of cancelled trades.
+     * @type {string | undefined}
+     */
+    cancelledTrades?: string;
+
+    /**
+     * The average completion time for trades.
+     * @type {string | undefined}
+     */
+    averageCompletionTime?: string;
+
+    /**
+     * Number of offers made by the user.
+     * @type {string | undefined}
+     */
+    numOfOffers?: string;
+
+    /**
+     * The user's favorite currencies.
+     * @type {string[] | undefined}
+     */
+    favCurrencies?: string[];
+
+    rating?: number;
 }
