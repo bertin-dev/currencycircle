@@ -12,6 +12,21 @@
       "resizeMode": "contain",
       "backgroundColor": "#3A4579"
     },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#3A4579",
+          "image": "./assets/icon.png",
+          "dark": {
+            "image": "./assets/icon-dark.png",
+            "backgroundColor": "#3A4579"
+          },
+          "imageWidth": 200
+        }
+      ],
+      "./plugins/trust-local-certs.js"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ccfx.app"
