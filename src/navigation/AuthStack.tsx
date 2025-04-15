@@ -10,10 +10,14 @@ import SettingsScreen from "../screens/tab/SettingsScreen";
 import colors from "../styles/colors";
 import { responsiveSize } from "../utils/responsiveSize";
 import CurrencySelectorBase from "../components/CurrencySelectorBase";
+import RateSwapScreen from "../screens/RateSwapScreen";
+import ChatScreen from "../screens/ChatScreen";
 
 export type AppStackParamList = {
     MainApp: undefined;
     CurrencySelectorBase: undefined;
+    Chat: undefined;
+    RateSwap: undefined;
 };
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -63,6 +67,14 @@ const AuthStack: React.FC = () => {
             <Stack.Screen
                 name="CurrencySelectorBase"
                 component={CurrencySelectorBase}
+            />
+            <Stack.Screen
+                name="Chat"
+                component={ChatScreen}
+            />
+            <Stack.Screen
+                name="RateSwap"
+                component={RateSwapScreen}
             />
         </Stack.Navigator>
     );
